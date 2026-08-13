@@ -17,5 +17,8 @@
 // invitando a ver tu perfil de Instagram directamente.
 
 const VIDEOS_DESTACADOS = [
+    { url: "https://www.instagram.com/reel/DbELxaUxmmE/?utm_source=ig_web_copy_link&igsh=MzRlODBiNWFlZA==", caption: "Personal" },
+    { url: "https://www.instagram.com/reel/DbM0OEut2mm/?utm_source=ig_web_copy_link&igsh=MzRlODBiNWFlZA==", caption: "Personal" },
+    { url: "https://www.instagram.com/reel/DbhftEbN1_Q/?utm_source=ig_web_copy_link&igsh=MzRlODBiNWFlZA==", caption: "Personal" },
     // { url: "https://www.instagram.com/reel/EJEMPLO/", caption: "Descripción breve del video" },
 ];
