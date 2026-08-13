@@ -49,7 +49,7 @@ const traducciones = {
 // Escribe aquí tu número con código de país, sin espacios, signos ni "+".
 // Ejemplo Colombia: "573001234567"  |  Ejemplo Canadá: "14165551234"
 // Mientras esté vacío, el botón de WhatsApp permanece oculto en la web.
-const WHATSAPP_NUMBER = "";
+const WHATSAPP_NUMBER = "573122838220";
 
 let idiomaActual = 'es';
 let slideIndex = 1; // Para el visor de pantalla completa
