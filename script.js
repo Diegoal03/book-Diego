@@ -65,18 +65,20 @@ function generarBotonesFiltro() {
     // Crear botón "Todo"
     const btnTodo = document.createElement('button');
     btnTodo.className = 'filter-btn active';
-    btnTodo.setAttribute('onclick', "filterSelection('all')");
+    btnTodo.type = 'button';
     btnTodo.setAttribute('data-es', 'Todo');
     btnTodo.setAttribute('data-en', 'All');
     btnTodo.textContent = 'Todo';
+    btnTodo.dataset.filter = 'all';
     contenedor.appendChild(btnTodo);
 
     // Crear botones para cada categoría que tenga fotos
     if (typeof CATEGORIAS_ACTIVAS !== 'undefined') {
         CATEGORIAS_ACTIVAS.forEach(categoria => {
             const btn = document.createElement('button');
+            btn.type = 'button';
             btn.className = 'filter-btn';
-            btn.setAttribute('onclick', `filterSelection('${categoria.cat}')`);
+            btn.setAttribute('data-filter', categoria.cat);
             btn.setAttribute('data-es', categoria.cat.charAt(0).toUpperCase() + categoria.cat.slice(1));
             btn.setAttribute('data-en', categoria.cat.charAt(0).toUpperCase() + categoria.cat.slice(1));
             btn.textContent = categoria.cat.charAt(0).toUpperCase() + categoria.cat.slice(1);
@@ -171,16 +173,27 @@ function filterSelection(c) {
         }
     }
 
-    // Actualizar estilo de botones
+    // Actualizar estilo de botones (comparando el valor real del filtro, no el texto:
+    // antes fallaba si el idioma activo era inglés)
     for (let b of btns) {
         b.classList.remove("active");
-        if (b.innerText.toLowerCase() === c.toLowerCase() || (c === 'all' && b.innerText.toLowerCase() === 'todo')) {
+        if (b.dataset.filter === c) {
             b.classList.add("active");
         }
     }
 
     // Reiniciar el carrusel con el nuevo subconjunto de fotos visibles
     iniciarCarrusel();
+}
+
+// Botones de filtro: un solo listener delegado en vez de onclick inline
+const filtroContenedor = document.getElementById('filter-container');
+if (filtroContenedor) {
+    filtroContenedor.addEventListener('click', (e) => {
+        const btn = e.target.closest('.filter-btn');
+        if (!btn || !btn.dataset.filter) return;
+        filterSelection(btn.dataset.filter);
+    });
 }
 
 // =========================================================
@@ -314,6 +327,7 @@ function activarImagenSlide(slide) {
 function openViewer(src) {
     const modal = document.getElementById("image-viewer");
     modal.style.display = "flex";
+    modal.setAttribute("aria-hidden", "false");
     document.body.style.overflow = "hidden";
 
     // Encontrar el índice de la foto que se hizo click dentro de los slides filtrados
@@ -333,9 +347,19 @@ function openViewer(src) {
 }
 
 function closeViewer() {
-    document.getElementById("image-viewer").style.display = "none";
+    const modal = document.getElementById("image-viewer");
+    modal.style.display = "none";
+    modal.setAttribute("aria-hidden", "true");
     document.body.style.overflow = "auto"; // Restaurar scroll
 }
+
+// Controles del visor (botones con listeners en vez de onclick inline)
+const viewerCloseBtn = document.getElementById('viewer-close');
+if (viewerCloseBtn) viewerCloseBtn.addEventListener('click', closeViewer);
+const viewerPrevBtn = document.getElementById('viewer-prev');
+if (viewerPrevBtn) viewerPrevBtn.addEventListener('click', () => plusSlides(-1));
+const viewerNextBtn = document.getElementById('viewer-next');
+if (viewerNextBtn) viewerNextBtn.addEventListener('click', () => plusSlides(1));
 
 // =========================================================
 // SOPORTE PARA GESTOS DE SWIPE EN MÓVIL
@@ -439,7 +463,16 @@ function seleccionarTipoContenido(tipo) {
         panelFotos.classList.add('show');
         panelVideos.classList.remove('show');
     }
+    btnFotos.setAttribute('aria-pressed', tipo === 'videos' ? 'false' : 'true');
+    btnVideos.setAttribute('aria-pressed', tipo === 'videos' ? 'true' : 'false');
 }
+
+// Selector de tipo de contenido: un solo listener delegado en vez de onclick inline
+(function inicializarSelectorTipoContenido() {
+    document.querySelectorAll('.type-card[data-tipo]').forEach(btn => {
+        btn.addEventListener('click', () => seleccionarTipoContenido(btn.dataset.tipo));
+    });
+})();
 
 // =========================================================
 // 5.6. VIDEOS DESTACADOS DE INSTAGRAM (carga diferida)
@@ -496,10 +529,18 @@ function renderizarVideos() {
 // =========================================================
 function cambiarIdioma() {
     idiomaActual = (idiomaActual === 'es') ? 'en' : 'es';
+    document.documentElement.lang = idiomaActual;
     document.getElementById('lang-switch').innerText = (idiomaActual === 'es') ? 'EN' : 'ES';
 
     document.querySelectorAll('[data-es]').forEach(el => {
-        el.innerText = el.getAttribute(`data-${idiomaActual}`);
+        const valor = el.getAttribute(`data-${idiomaActual}`);
+        if (valor === null) return;
+        // El <meta name="description"> guarda su texto en content, no en el body
+        if (el.tagName === 'META') {
+            el.setAttribute('content', valor);
+        } else {
+            el.innerHTML = valor;
+        }
     });
 
     // Traducir Placeholders del Formulario
@@ -541,7 +582,9 @@ function inicializarFormularioContacto() {
         e.preventDefault();
         const submitBtn = document.getElementById('form-submit');
         const successBox = document.getElementById('form-success');
+        const errorBox = document.getElementById('form-error');
         const textoOriginal = submitBtn.innerText;
+        if (errorBox) errorBox.hidden = true;
         submitBtn.disabled = true;
         submitBtn.innerText = idiomaActual === 'es' ? 'Enviando...' : 'Sending...';
 
@@ -561,10 +604,13 @@ function inicializarFormularioContacto() {
         } catch (err) {
             submitBtn.disabled = false;
             submitBtn.innerText = textoOriginal;
-            const mensajeError = idiomaActual === 'es'
-                ? 'Hubo un problema al enviar el mensaje. Intenta de nuevo o escríbeme directo por Instagram o WhatsApp.'
-                : 'There was a problem sending your message. Please try again or message me directly on Instagram or WhatsApp.';
-            alert(mensajeError);
+            if (errorBox) {
+                errorBox.hidden = false;
+            } else {
+                alert(idiomaActual === 'es'
+                    ? 'Hubo un problema al enviar el mensaje. Intenta de nuevo o escríbeme directo por Instagram o WhatsApp.'
+                    : 'There was a problem sending your message. Please try again or message me directly on Instagram or WhatsApp.');
+            }
         }
     });
 }
@@ -631,4 +677,26 @@ window.onload = () => {
 
     actualizarWhatsapp();
     inicializarFormularioContacto();
+    actualizarContadorFotos();
 };
+
+// =========================================================
+// 6.6. CONTADOR DE FOTOGRAFÍAS (sincronizado con el inventario)
+// =========================================================
+function actualizarContadorFotos() {
+    const el = document.getElementById('fotos-count');
+    if (!el || misFotos.length === 0) return;
+    const total = misFotos.length;
+    const categorias = (typeof CATEGORIAS_ACTIVAS !== 'undefined') ? CATEGORIAS_ACTIVAS.length : 0;
+
+    const es = categorias
+        ? `${total} imágenes en ${categorias} categorías`
+        : `${total} imágenes`;
+    const en = categorias
+        ? `${total} images across ${categorias} categories`
+        : `${total} images`;
+
+    el.setAttribute('data-es', es);
+    el.setAttribute('data-en', en);
+    el.textContent = idiomaActual === 'es' ? es : en;
+}
