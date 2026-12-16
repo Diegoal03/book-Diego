@@ -157,7 +157,7 @@ function filterSelection(c) {
 
     // Mostrar diapositivas del carrusel según filtro
     for (let i = 0; i < items.length; i++) {
-        items[i].classList.remove("show", "active");
+        items[i].classList.remove("show");
         if (c === 'all' || items[i].dataset.cat === c) {
             items[i].classList.add("show");
         }
@@ -229,11 +229,6 @@ function posicionarCarrusel() {
     if (!track || carruselSlides.length === 0) return;
     const paso = medirPasoCarrusel(track);
     track.style.transform = `translateX(-${carruselInicio * paso}px)`;
-
-    const indiceActivo = (carruselInicio + 1) % carruselSlides.length;
-    carruselSlides.forEach((slide, i) => {
-        slide.classList.toggle('active', i === indiceActivo);
-    });
 }
 
 function avanzarVentanaCarrusel(direccion) {
@@ -287,8 +282,55 @@ function inicializarInteraccionCarrusel() {
     };
 
     let touchStartX = 0;
-    viewport.addEventListener('pointerdown', pausarTemporal);
+    // Arrastre con mouse / touch: al soltar, si el recorrido supera 40px
+    // se avanza o retrocede. Solo se registra en el arrastre (y no en el click)
+    // si el puntero se movió, para que hacer clic en una foto siga abriendo el visor.
+    let arrastrando = false;
+    let dragStartX = 0;
+    let dragMoved = false;
+
     viewport.addEventListener('wheel', pausarTemporal, { passive: true });
+    viewport.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        arrastrando = true;
+        dragMoved = false;
+        dragStartX = e.clientX;
+        pausarTemporal();
+    });
+    viewport.addEventListener('pointermove', (e) => {
+        if (!arrastrando) return;
+        if (Math.abs(e.clientX - dragStartX) > 6) dragMoved = true;
+    });
+    const soltarArrastre = (e) => {
+        if (!arrastrando) return;
+        arrastrando = false;
+        const diferencia = dragStartX - e.clientX;
+        if (Math.abs(diferencia) > 40) {
+            // Esperar un tick a que terminen los handlers de click antes de
+            // bloquearlos: si fue arrastre no debe abrirse el visor.
+            pausarTemporal();
+            setTimeout(() => {
+                arrastrando = dragMoved = false;
+                avanzarVentanaCarrusel(diferencia > 0 ? 1 : -1);
+            }, 0);
+            viewport.dataset.arrastre = '1';
+        } else {
+            viewport.dataset.arrastre = '';
+            arrastrando = false;
+        }
+    };
+    viewport.addEventListener('pointerup', soltarArrastre);
+    viewport.addEventListener('pointercancel', () => { arrastrando = false; });
+    // Si se arrastró, el click no debe abrir el visor
+    viewport.addEventListener('click', (e) => {
+        if (viewport.dataset.arrastre === '1') {
+            e.stopPropagation();
+            e.preventDefault();
+            viewport.dataset.arrastre = '';
+        }
+    }, true);
+
+    // Swipe táctil (fallback por si pointer events no cubren el gesto)
     viewport.addEventListener('touchstart', (e) => {
         touchStartX = e.changedTouches[0].screenX;
         pausarTemporal();
