@@ -31,7 +31,7 @@ body {
     overflow-x: hidden;
 }
 
-section[id], .about-section, .form-section { scroll-margin-top: 85px; }
+section[id], .form-section { scroll-margin-top: 85px; }
 
 /* Navegación: el logo (nombre) queda centrado en la página y los enlaces a la derecha.
    Se usa nav.site-nav (no la etiqueta nav a secas) para no afectar al
@@ -347,11 +347,22 @@ nav a:hover, .footer-links a:hover { color: var(--accent); }
 
 /* Sección Dividida */
 .split-container { display: flex; flex-wrap: wrap; border-top: 1px solid var(--border); }
-.about-section, .form-section { flex: 1; min-width: 350px; padding: 100px 7%; }
+.form-section { flex: 1; min-width: 350px; padding: 100px 7%; }
 
-.profile-pic { width: 100%; max-width: 400px; border-radius: 2px; margin-bottom: 30px; }
-.bio-content h2 { color: var(--ink); }
-.bio-content p { color: var(--ink-soft); line-height: 1.9; font-size: 1.05rem; font-weight: 300; max-width: 540px; }
+/* Página Sobre mí (sobre-mi.html): título, imagen izquierda y texto derecha */
+.profile-page { padding: 0 5% 120px; }
+.profile-heading { padding-bottom: 50px; }
+.profile-heading h1 { font-size: clamp(1.8rem, 4vw, 2.8rem); font-weight: 300; text-transform: uppercase; letter-spacing: 4px; margin: 0; color: var(--ink); }
+.profile-layout {
+    display: grid;
+    grid-template-columns: minmax(240px, 400px) 1fr;
+    gap: 60px;
+    align-items: start;
+    max-width: 1000px;
+    margin: 0 auto;
+}
+.profile-pic { width: 100%; border-radius: 2px; display: block; }
+.bio-content p { color: var(--ink-soft); line-height: 1.9; font-size: 1.05rem; font-weight: 300; max-width: 540px; margin: 0 0 32px; }
 
 .form-section h2 { color: var(--ink); }
 .contact-form { display: flex; flex-direction: column; gap: 18px; max-width: 480px; }
@@ -556,8 +567,11 @@ input:focus, textarea:focus { outline: none; border-color: var(--accent); }
         font-size: 24px;
     }
 
-    .about-section, .form-section {
+    .form-section {
         padding: 60px 5%;
+    }
+    .profile-layout {
+        gap: 40px;
     }
 
     .hero h1 {
@@ -645,17 +659,18 @@ input:focus, textarea:focus { outline: none; border-color: var(--accent); }
         margin-top: -15px;
     }
 
-    .about-section, .form-section {
+    .form-section {
         flex: 1 100%;
         padding: 50px 5%;
     }
 
-    .about-section {
-        border-bottom: 1px solid var(--border);
+    .profile-layout {
+        grid-template-columns: 1fr;
+        gap: 32px;
     }
 
     .profile-pic {
-        max-width: 300px;
+        max-width: 100%;
     }
 
     .bio-content p {
@@ -807,7 +822,7 @@ input:focus, textarea:focus { outline: none; border-color: var(--accent); }
     .prev { left: 2px; }
     .next { right: 2px; }
 
-    .about-section, .form-section {
+    .form-section {
         padding: 40px 4%;
     }
 
@@ -817,20 +832,14 @@ input:focus, textarea:focus { outline: none; border-color: var(--accent); }
         gap: 18px;
     }
 
-    .profile-pic {
-        max-width: 100%;
-        margin-bottom: 20px;
-    }
+
 
     .bio-content p {
         font-size: 0.9rem;
         line-height: 1.7;
     }
 
-    .bio-content h2 {
-        font-size: 1.2rem;
-        margin-bottom: 15px;
-    }
+
 
     .contact-form {
         gap: 12px;
