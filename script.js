@@ -719,6 +719,40 @@ window.onload = () => {
 
     actualizarWhatsapp();
     inicializarFormularioContacto();
+    renderizarMosaicoInicio();
 };
+
+// =========================================================
+// 6.7. MOSAICO DE INICIO (4 fotos por fila, una fila por categoría)
+// =========================================================
+// Toma las 4 primeras fotos de cada carpeta (CATEGORIAS_ACTIVAS) y las
+// coloca en filas de 4, centradas y sin espacios. Cada foto abre su archivo
+// a tamaño completo en una nueva pestaña.
+function renderizarMosaicoInicio() {
+    const mosaic = document.getElementById('home-mosaic');
+    if (!mosaic || typeof CATEGORIAS_ACTIVAS === 'undefined') return;
+
+    mosaic.innerHTML = '';
+    CATEGORIAS_ACTIVAS.forEach(categoria => {
+        categoria.archivos.slice(0, 4).forEach(archivo => {
+            const src = `fotografias/${categoria.cat}/${archivo}`;
+            const link = document.createElement('a');
+            link.className = 'mosaic-item';
+            link.href = src;
+            link.target = '_blank';
+            link.rel = 'noopener';
+            link.setAttribute('aria-label', `Foto de ${categoria.cat} por Diego Alvarado`);
+
+            const img = document.createElement('img');
+            img.src = src;
+            img.alt = `Foto de ${categoria.cat} por Diego Alvarado`;
+            img.loading = 'lazy';
+            img.decoding = 'async';
+
+            link.appendChild(img);
+            mosaic.appendChild(link);
+        });
+    });
+}
 
 
