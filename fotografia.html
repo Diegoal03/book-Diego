@@ -4,11 +4,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title data-es="Portafolio | Diego Alvarado" data-en="Portfolio | Diego Alvarado">Portafolio | Diego Alvarado
+    <title data-es="Fotografía | Diego Alvarado" data-en="Photography | Diego Alvarado">Fotografía | Diego Alvarado
     </title>
-    <meta name="description" data-es="Portafolio de fotografía y contenido audiovisual de Diego Alvarado."
-        data-en="Photography and video content portfolio by Diego Alvarado."
-        content="Portafolio de fotografía y contenido audiovisual de Diego Alvarado.">
+    <meta name="description" data-es="Fotografías de Diego Alvarado: motor, naturaleza, retrato y urbano."
+        data-en="Photography by Diego Alvarado: motor, nature, portrait and urban."
+        content="Fotografías de Diego Alvarado: motor, naturaleza, retrato y urbano.">
     <link rel="icon" href="fotografias/perfil-diego.jpg">
     <link rel="stylesheet" href="style.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;700&display=swap" rel="stylesheet">
@@ -21,9 +21,8 @@
         <button id="nav-toggle" class="nav-toggle" aria-label="Abrir menú" aria-expanded="false">☰</button>
         <div class="nav-right" id="nav-right">
             <ul>
-                <li><a href="portafolio.html#selector-fotos" data-es="Fotografía" data-en="Photography">Fotografía</a>
-                </li>
-                <li><a href="portafolio.html#selector-videos" data-es="Video" data-en="Video">Video</a></li>
+                <li><a href="fotografia.html" data-es="Fotografía" data-en="Photography">Fotografía</a></li>
+                <li><a href="video.html" data-es="Video" data-en="Video">Video</a></li>
                 <li><a href="sobre-mi.html" data-es="Sobre mí" data-en="About me">Sobre mí</a></li>
                 <li><a href="index.html#contacto" data-es="Conectar" data-en="Connect">Conectar</a></li>
                 <li><a href="index.html#tienda" data-es="Tienda" data-en="Shop">Tienda</a></li>
@@ -39,35 +38,22 @@
     </nav>
     <div id="nav-backdrop" class="nav-backdrop"></div>
 
-    <main id="portafolio" class="portfolio-page">
-        <div class="portfolio-tabs">
-            <div class="portfolio-tabs-inner">
-                <button type="button" class="portfolio-tab active" id="selector-fotos" data-tipo="fotos"
-                    aria-pressed="true" data-es="Fotografía" data-en="Photography">Fotografía</button>
-                <button type="button" class="portfolio-tab" id="selector-videos" data-tipo="videos" aria-pressed="false"
-                    data-es="Video" data-en="Video">Video</button>
-            </div>
+    <main class="portfolio-page">
+        <div class="section-heading page-heading">
+            <h1 data-es="Fotografía" data-en="Photography">Fotografía</h1>
         </div>
 
-        <div id="fotografia-panel" class="content-panel show">
-            <div class="filter-bar" id="filter-container">
-                <!-- Los botones de categoría se generan automáticamente aquí -->
-            </div>
-            <div class="carousel-wrap">
-                <div class="carousel-viewport">
-                    <div class="carousel-track" id="main-gallery"></div>
-                </div>
-                <button type="button" class="carousel-nav carousel-prev" id="carousel-prev"
-                    aria-label="Foto anterior">&#10094;</button>
-                <button type="button" class="carousel-nav carousel-next" id="carousel-next"
-                    aria-label="Foto siguiente">&#10095;</button>
-            </div>
+        <div class="filter-bar" id="filter-container" aria-label="Categorías de fotografía">
+            <!-- Los botones de categoría se generan automáticamente aquí -->
         </div>
-
-        <div id="video-panel" class="content-panel">
-            <div class="video-grid" id="video-grid">
-                <!-- Los embeds de Instagram se generan aquí -->
+        <div class="carousel-wrap">
+            <div class="carousel-viewport">
+                <div class="carousel-track" id="main-gallery"></div>
             </div>
+            <button type="button" class="carousel-nav carousel-prev" id="carousel-prev"
+                aria-label="Foto anterior">&#10094;</button>
+            <button type="button" class="carousel-nav carousel-next" id="carousel-next"
+                aria-label="Foto siguiente">&#10095;</button>
         </div>
     </main>
 
@@ -114,7 +100,6 @@
     </svg>
 
     <script src="inventario-auto.js"></script>
-    <script src="videos-instagram.js"></script>
     <script src="script.js"></script>
 </body>
 

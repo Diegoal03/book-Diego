@@ -368,6 +368,7 @@ function activarImagenSlide(slide) {
 
 function openViewer(src) {
     const modal = document.getElementById("image-viewer");
+    if (!modal) return;
     modal.style.display = "flex";
     modal.setAttribute("aria-hidden", "false");
     document.body.style.overflow = "hidden";
@@ -390,6 +391,7 @@ function openViewer(src) {
 
 function closeViewer() {
     const modal = document.getElementById("image-viewer");
+    if (!modal) return;
     modal.style.display = "none";
     modal.setAttribute("aria-hidden", "true");
     document.body.style.overflow = "auto"; // Restaurar scroll
@@ -484,86 +486,137 @@ document.addEventListener('keydown', (e) => {
 });
 
 // =========================================================
-// 5.5. SELECTOR DE TIPO DE CONTENIDO (FOTOGRAFÍA / VIDEO)
+// 5.5. PÁGINA DE VIDEO (video.html)
 // =========================================================
-function seleccionarTipoContenido(tipo) {
-    const btnFotos = document.getElementById('selector-fotos');
-    const btnVideos = document.getElementById('selector-videos');
-    const panelFotos = document.getElementById('fotografia-panel');
-    const panelVideos = document.getElementById('video-panel');
-    if (!btnFotos || !btnVideos || !panelFotos || !panelVideos) return;
+// Los videos van en carpetas de la web: videos/turismo, videos/hospedaje,
+// videos/deportes y videos/estilo-de-vida. generate-videos.py las escanea y
+// genera videos-auto.js (VIDEO_CATEGORIAS). Aquí se pinta la lista horizontal
+// de temas y la grilla de videos del tema seleccionado.
+let lineaCategoriaVideos = 'all';
 
-    if (tipo === 'videos') {
-        btnVideos.classList.add('active');
-        btnFotos.classList.remove('active');
-        panelVideos.classList.add('show');
-        panelFotos.classList.remove('show');
-        renderizarVideos();
-    } else {
-        btnFotos.classList.add('active');
-        btnVideos.classList.remove('active');
-        panelFotos.classList.add('show');
-        panelVideos.classList.remove('show');
-    }
-    btnFotos.setAttribute('aria-pressed', tipo === 'videos' ? 'false' : 'true');
-    btnVideos.setAttribute('aria-pressed', tipo === 'videos' ? 'true' : 'false');
+function videosDeCategoria(cat) {
+    const categorias = (typeof VIDEO_CATEGORIAS !== 'undefined') ? VIDEO_CATEGORIAS : [];
+    const lista = [];
+    categorias.forEach(categoria => {
+        if (cat !== 'all' && categoria.cat !== cat) return;
+        (categoria.archivos || []).forEach(video => {
+            const archivo = typeof video === 'string' ? video : video.archivo;
+            const portada = typeof video === 'string' ? '' : (video.portada || '');
+            lista.push({
+                cat: categoria.cat,
+                nombre: idiomaActual === 'es' ? categoria.es : categoria.en,
+                src: `videos/${categoria.cat}/${archivo}`,
+                portada: portada ? `videos/${categoria.cat}/${portada}` : '',
+                archivo
+            });
+        });
+    });
+    return lista;
 }
 
-// Selector de tipo de contenido: un solo listener delegado en vez de onclick inline
-(function inicializarSelectorTipoContenido() {
-    document.querySelectorAll('.portfolio-tab[data-tipo]').forEach(btn => {
-        btn.addEventListener('click', () => seleccionarTipoContenido(btn.dataset.tipo));
-    });
-})();
+function categoriasPorCat(cat) {
+    const categorias = (typeof VIDEO_CATEGORIAS !== 'undefined') ? VIDEO_CATEGORIAS : [];
+    return categorias.find(c => c.cat === cat) || { es: cat, en: cat };
+}
 
-// =========================================================
-// 5.6. VIDEOS DESTACADOS DE INSTAGRAM (carga diferida)
-// =========================================================
-let videosRenderizados = false;
+function generarBotonesTemaVideos() {
+    const contenedor = document.getElementById('video-filter-container');
+    if (!contenedor || typeof VIDEO_CATEGORIAS === 'undefined') return;
+
+    contenedor.innerHTML = '';
+
+    const btnTodo = document.createElement('button');
+    btnTodo.type = 'button';
+    btnTodo.className = 'filter-btn active';
+    btnTodo.dataset.tema = 'all';
+    btnTodo.setAttribute('data-es', 'Todo');
+    btnTodo.setAttribute('data-en', 'All');
+    btnTodo.textContent = 'Todo';
+    contenedor.appendChild(btnTodo);
+
+    VIDEO_CATEGORIAS.forEach(categoria => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'filter-btn';
+        btn.dataset.tema = categoria.cat;
+        btn.setAttribute('data-es', categoria.es);
+        btn.setAttribute('data-en', categoria.en);
+        btn.textContent = categoria.es;
+        contenedor.appendChild(btn);
+    });
+}
+
+function filtrarVideos(cat) {
+    lineaCategoriaVideos = cat;
+    document.querySelectorAll('#video-filter-container .filter-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tema === cat);
+    });
+    renderizarVideos();
+    // La tarjeta vacía usa data-es/data-en: traducirla al idioma activo
+    document.querySelectorAll('#video-grid [data-es]').forEach(el => {
+        const valor = el.getAttribute(`data-${idiomaActual}`);
+        if (valor !== null) el.textContent = valor;
+    });
+}
 
 function renderizarVideos() {
     const grid = document.getElementById('video-grid');
     if (!grid) return;
 
-    // Si ya se renderizaron antes, solo re-procesamos los embeds (por si el panel estaba oculto)
-    if (videosRenderizados) {
-        if (window.instgrm) window.instgrm.Embeds.process();
-        return;
-    }
-
-    const lista = (typeof VIDEOS_DESTACADOS !== 'undefined') ? VIDEOS_DESTACADOS : [];
+    const lista = videosDeCategoria(lineaCategoriaVideos);
+    grid.innerHTML = '';
 
     if (lista.length === 0) {
-        const emptyEs = "Aún no hay videos destacados aquí. Muy pronto voy a compartir mis mejores Reels de Instagram.";
-        const emptyEn = "No featured videos here yet. My best Instagram Reels are coming soon.";
-        const btnEs = "Ver en Instagram";
-        const btnEn = "View on Instagram";
+        const categoria = lineaCategoriaVideos === 'all' ? null : categoriasPorCat(lineaCategoriaVideos);
+        const tema = categoria ? (idiomaActual === 'es' ? ` de ${categoria.es}` : ` for ${categoria.en}`) : '';
+        const emptyEs = `Aún no hay videos${tema}. Muy pronto voy a compartir mis mejores clips de Instagram.`;
+        const emptyEn = `No videos${tema} yet. My best Instagram clips are coming soon.`;
+        const btnEs = 'Ver en Instagram';
+        const btnEn = 'View on Instagram';
         grid.innerHTML = `
             <div class="video-empty">
                 <p data-es="${emptyEs}" data-en="${emptyEn}">${idiomaActual === 'es' ? emptyEs : emptyEn}</p>
                 <a href="https://www.instagram.com/dieguito.rak/" target="_blank" rel="noopener" class="btn btn-ghost" data-es="${btnEs}" data-en="${btnEn}">${idiomaActual === 'es' ? btnEs : btnEn}</a>
             </div>`;
-        videosRenderizados = true;
         return;
     }
 
-    grid.innerHTML = lista.map(video => `
-        <blockquote class="instagram-media" data-instgrm-permalink="${video.url}" data-instgrm-version="14"></blockquote>
-    `).join('');
+    lista.forEach(video => {
+        const card = document.createElement('figure');
+        card.className = 'video-card';
 
-    // Cargar el script oficial de embeds de Instagram una sola vez
-    if (!document.getElementById('ig-embed-script')) {
-        const s = document.createElement('script');
-        s.id = 'ig-embed-script';
-        s.async = true;
-        s.src = 'https://www.instagram.com/embed.js';
-        s.onload = () => { if (window.instgrm) window.instgrm.Embeds.process(); };
-        document.body.appendChild(s);
-    } else if (window.instgrm) {
-        window.instgrm.Embeds.process();
-    }
+        const elVideo = document.createElement('video');
+        elVideo.src = video.src;
+        elVideo.controls = true;
+        elVideo.preload = 'metadata';
+        elVideo.playsInline = true;
+        elVideo.setAttribute('playsinline', '');
+        if (video.portada) elVideo.poster = video.portada;
+        elVideo.addEventListener('play', () => {
+            // Solo un video suena a la vez
+            document.querySelectorAll('#video-grid video').forEach(v => {
+                if (v !== elVideo) v.pause();
+            });
+        });
+        card.appendChild(elVideo);
 
-    videosRenderizados = true;
+        const caption = document.createElement('figcaption');
+        caption.className = 'video-name';
+        caption.textContent = video.nombre;
+        card.appendChild(caption);
+
+        grid.appendChild(card);
+    });
+}
+
+// Lista horizontal de temas: un solo listener delegado
+const filtroVideosContenedor = document.getElementById('video-filter-container');
+if (filtroVideosContenedor) {
+    filtroVideosContenedor.addEventListener('click', (e) => {
+        const btn = e.target.closest('.filter-btn');
+        if (!btn || !btn.dataset.tema) return;
+        filtrarVideos(btn.dataset.tema);
+    });
 }
 
 // =========================================================
@@ -594,6 +647,20 @@ function cambiarIdioma() {
 
     const bioTextEl = document.getElementById('bio-text');
     if (bioTextEl) bioTextEl.innerText = traducciones[idiomaActual].bio;
+
+    // La grilla de video y los botones generados dinámicamente no tienen
+    // data-es/data-en en el HTML: se vuelven a pintar en el idioma activo.
+    if (document.getElementById('video-filter-container')) {
+        const temaActivo = lineaCategoriaVideos;
+        generarBotonesTemaVideos();
+        // Escribir el idioma nuevo directamente (idiomaActual ya cambió, así
+        // que leer data-es/data-en volvería a dejar el texto anterior).
+        document.querySelectorAll('#video-filter-container .filter-btn').forEach(btn => {
+            const texto = btn.getAttribute(`data-${idiomaActual}`);
+            if (texto !== null) btn.textContent = texto;
+        });
+        filtrarVideos(temaActivo);
+    }
 
     actualizarWhatsapp();
 }
@@ -720,14 +787,20 @@ window.onload = () => {
     actualizarWhatsapp();
     inicializarFormularioContacto();
     renderizarMosaicoInicio();
+
+    // Página de video (video.html)
+    if (document.getElementById('video-grid') && document.getElementById('video-filter-container')) {
+        generarBotonesTemaVideos();
+        filtrarVideos('all');
+    }
 };
 
 // =========================================================
 // 6.7. MOSAICO DE INICIO (4 fotos por fila, una fila por categoría)
 // =========================================================
 // Toma las 4 primeras fotos de cada carpeta (CATEGORIAS_ACTIVAS) y las
-// coloca en filas de 4, centradas y sin espacios. Cada foto abre su archivo
-// a tamaño completo en una nueva pestaña.
+// coloca en filas de 4, centradas y sin espacios. Al hacer clic, la foto se
+// amplía en pantalla completa (la misma foto abre el visor en esta página).
 function renderizarMosaicoInicio() {
     const mosaic = document.getElementById('home-mosaic');
     if (!mosaic || typeof CATEGORIAS_ACTIVAS === 'undefined') return;
@@ -736,12 +809,10 @@ function renderizarMosaicoInicio() {
     CATEGORIAS_ACTIVAS.forEach(categoria => {
         categoria.archivos.slice(0, 4).forEach(archivo => {
             const src = `fotografias/${categoria.cat}/${archivo}`;
-            const link = document.createElement('a');
-            link.className = 'mosaic-item';
-            link.href = src;
-            link.target = '_blank';
-            link.rel = 'noopener';
-            link.setAttribute('aria-label', `Foto de ${categoria.cat} por Diego Alvarado`);
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'mosaic-item';
+            btn.setAttribute('aria-label', `Ver foto de ${categoria.cat} en pantalla completa`);
 
             const img = document.createElement('img');
             img.src = src;
@@ -749,10 +820,66 @@ function renderizarMosaicoInicio() {
             img.loading = 'lazy';
             img.decoding = 'async';
 
-            link.appendChild(img);
-            mosaic.appendChild(link);
+            btn.appendChild(img);
+            btn.addEventListener('click', () => openLightbox(src));
+            mosaic.appendChild(btn);
         });
     });
+}
+
+// =========================================================
+// 6.8. VISOR DE PANTALLA COMPLETA EN EL INICIO
+// =========================================================
+// Abre la foto del mosaico sin salir de la página: fondo oscuro, la foto
+// centrada a tamaño completo y botón de cerrar (también con Escape o clic fuera).
+function openLightbox(src) {
+    let overlay = document.getElementById('lightbox');
+    if (!overlay) {
+        overlay = document.createElement('div');
+        overlay.id = 'lightbox';
+        overlay.className = 'lightbox';
+        overlay.setAttribute('role', 'dialog');
+        overlay.setAttribute('aria-modal', 'true');
+        overlay.setAttribute('aria-label', 'Foto ampliada');
+
+        const img = document.createElement('img');
+        img.id = 'lightbox-img';
+        img.alt = 'Foto ampliada de Diego Alvarado';
+
+        const closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.id = 'lightbox-close';
+        closeBtn.className = 'lightbox-close';
+        closeBtn.setAttribute('aria-label', 'Cerrar foto');
+        closeBtn.innerHTML = '&times;';
+        closeBtn.addEventListener('click', closeLightbox);
+
+        overlay.appendChild(img);
+        overlay.appendChild(closeBtn);
+        overlay.addEventListener('click', (e) => {
+            if (e.target === overlay) closeLightbox();
+        });
+        document.body.appendChild(overlay);
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && overlay.classList.contains('open')) closeLightbox();
+        });
+    }
+
+    const img = document.getElementById('lightbox-img');
+    img.src = src;
+    overlay.classList.add('open');
+    overlay.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+    document.getElementById('lightbox-close').focus();
+}
+
+function closeLightbox() {
+    const overlay = document.getElementById('lightbox');
+    if (!overlay) return;
+    overlay.classList.remove('open');
+    overlay.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
 }
 
 
