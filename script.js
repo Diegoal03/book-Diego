@@ -238,8 +238,8 @@ function posicionarCarrusel() {
 
 function avanzarVentanaCarrusel(direccion) {
     if (carruselSlides.length === 0) return;
-    // Cuántas posiciones de inicio son válidas para que siempre quepan 4 fotos
-    const totalPosiciones = Math.max(1, carruselSlides.length - 3);
+    // Cuántas posiciones de inicio son válidas para que siempre quepan 3 fotos
+    const totalPosiciones = Math.max(1, carruselSlides.length - 2);
     carruselInicio = (carruselInicio + direccion + totalPosiciones) % totalPosiciones;
     posicionarCarrusel();
 }
@@ -255,7 +255,7 @@ function iniciarCarrusel() {
 
     posicionarCarrusel();
 
-    if (carruselSlides.length > 4) {
+    if (carruselSlides.length > 3) {
         carruselIntervalId = setInterval(() => {
             if (carruselPausado) return;
             avanzarVentanaCarrusel(1);
@@ -469,7 +469,7 @@ function seleccionarTipoContenido(tipo) {
 
 // Selector de tipo de contenido: un solo listener delegado en vez de onclick inline
 (function inicializarSelectorTipoContenido() {
-    document.querySelectorAll('.type-card[data-tipo]').forEach(btn => {
+    document.querySelectorAll('.portfolio-tab[data-tipo]').forEach(btn => {
         btn.addEventListener('click', () => seleccionarTipoContenido(btn.dataset.tipo));
     });
 })();
@@ -677,26 +677,6 @@ window.onload = () => {
 
     actualizarWhatsapp();
     inicializarFormularioContacto();
-    actualizarContadorFotos();
 };
 
-// =========================================================
-// 6.6. CONTADOR DE FOTOGRAFÍAS (sincronizado con el inventario)
-// =========================================================
-function actualizarContadorFotos() {
-    const el = document.getElementById('fotos-count');
-    if (!el || misFotos.length === 0) return;
-    const total = misFotos.length;
-    const categorias = (typeof CATEGORIAS_ACTIVAS !== 'undefined') ? CATEGORIAS_ACTIVAS.length : 0;
 
-    const es = categorias
-        ? `${total} imágenes en ${categorias} categorías`
-        : `${total} imágenes`;
-    const en = categorias
-        ? `${total} images across ${categorias} categories`
-        : `${total} images`;
-
-    el.setAttribute('data-es', es);
-    el.setAttribute('data-en', en);
-    el.textContent = idiomaActual === 'es' ? es : en;
-}

@@ -55,37 +55,23 @@
 
 
     <section id="portafolio">
-        <div class="section-heading">
-            <h2 data-es="Portafolio" data-en="Portfolio">Portafolio</h2>
-            <p data-es="Una selección de mi trabajo. Elige fotografía o contenido audiovisual." data-en="A selection of my work. Choose photography or video content.">Una selección de mi trabajo. Elige fotografía o contenido audiovisual.</p>
-        </div>
-
-        <div class="content-type-selector">
-            <button type="button" class="type-card active" id="selector-fotos" data-tipo="fotos" aria-pressed="true">
-                <span class="type-card-label" data-es="Fotografía" data-en="Photography">Fotografía</span>
-                <span class="type-card-sub" id="fotos-count" data-es="Imágenes en 4 categorías" data-en="Images across 4 categories">Imágenes en 4 categorías</span>
-            </button>
-            <button type="button" class="type-card" id="selector-videos" data-tipo="videos" aria-pressed="false">
-                <span class="type-card-label" data-es="Contenido Audiovisual" data-en="Video Content">Contenido Audiovisual</span>
-                <span class="type-card-sub" data-es="Reels y videos destacados de Instagram" data-en="Featured Instagram reels & videos">Reels y videos destacados de Instagram</span>
-            </button>
+        <div class="portfolio-tabs">
+            <div class="portfolio-tabs-inner">
+                <button type="button" class="portfolio-tab active" id="selector-fotos" data-tipo="fotos" aria-pressed="true" data-es="Fotografía" data-en="Photography">Fotografía</button>
+                <button type="button" class="portfolio-tab" id="selector-videos" data-tipo="videos" aria-pressed="false" data-es="Video" data-en="Video">Video</button>
+            </div>
         </div>
 
         <div id="fotografia-panel" class="content-panel show">
-            <div class="portfolio-layout">
-                <aside class="filter-sidebar">
-                    <span class="filter-sidebar-title" data-es="Categorías" data-en="Categories">Categorías</span>
-                    <div id="filter-container">
-                        <!-- Los botones se generan automáticamente aquí -->
-                    </div>
-                </aside>
-                <div class="carousel-wrap">
-                    <div class="carousel-viewport">
-                        <div class="carousel-track" id="main-gallery"></div>
-                    </div>
-                    <button type="button" class="carousel-nav carousel-prev" id="carousel-prev" aria-label="Foto anterior">&#10094;</button>
-                    <button type="button" class="carousel-nav carousel-next" id="carousel-next" aria-label="Foto siguiente">&#10095;</button>
+            <div class="filter-bar" id="filter-container">
+                <!-- Los botones de categoría se generan automáticamente aquí -->
+            </div>
+            <div class="carousel-wrap">
+                <div class="carousel-viewport">
+                    <div class="carousel-track" id="main-gallery"></div>
                 </div>
+                <button type="button" class="carousel-nav carousel-prev" id="carousel-prev" aria-label="Foto anterior">&#10094;</button>
+                <button type="button" class="carousel-nav carousel-next" id="carousel-next" aria-label="Foto siguiente">&#10095;</button>
             </div>
         </div>
 
