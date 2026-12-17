@@ -58,6 +58,11 @@ let categoriaActual = 'all'; // Rastrear la categoría actual para resetear el m
 // =========================================================
 // 2.5. GENERAR BOTONES DE FILTRO DINÁMICAMENTE
 // =========================================================
+// Nombre visible de una categoría de fotos (el valor de la carpeta con inicial mayúscula)
+function nombreCategoriaFoto(cat) {
+    return cat.charAt(0).toUpperCase() + cat.slice(1);
+}
+
 function generarBotonesFiltro() {
     const contenedor = document.getElementById('filter-container');
     contenedor.innerHTML = '';
@@ -75,115 +80,116 @@ function generarBotonesFiltro() {
     // Crear botones para cada categoría que tenga fotos
     if (typeof CATEGORIAS_ACTIVAS !== 'undefined') {
         CATEGORIAS_ACTIVAS.forEach(categoria => {
+            const nombre = nombreCategoriaFoto(categoria.cat);
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'filter-btn';
             btn.setAttribute('data-filter', categoria.cat);
-            btn.setAttribute('data-es', categoria.cat.charAt(0).toUpperCase() + categoria.cat.slice(1));
-            btn.setAttribute('data-en', categoria.cat.charAt(0).toUpperCase() + categoria.cat.slice(1));
-            btn.textContent = categoria.cat.charAt(0).toUpperCase() + categoria.cat.slice(1);
+            btn.setAttribute('data-es', nombre);
+            btn.setAttribute('data-en', nombre);
+            btn.textContent = nombre;
             contenedor.appendChild(btn);
         });
     }
 }
 
 // =========================================================
-// 3. CARGA DEL CARRUSEL Y DEL VISOR DE PANTALLA COMPLETA
+// 3. PÁGINA DE FOTOGRAFÍA (fotografia.html): MOSAICO POR CATEGORÍA
 // =========================================================
+// Todas las fotos de cada carpeta se muestran en un mosaico de 4 columnas
+// (una fila tras otra, sin espacios). Al hacer clic en una foto se abre el
+// visor de pantalla completa con las fotos de esa categoría.
+let lineaCategoriaFotos = 'all';
+let fotosVisor = [];
+
+function fotosDeCategoria(cat) {
+    if (cat === 'all') return misFotos.slice();
+    return misFotos.filter(foto => foto.cat === cat);
+}
+
 function cargarGaleria() {
-    const contenedor = document.getElementById('main-gallery');
-    contenedor.innerHTML = '';
-    const modalContent = document.getElementById('slideshow-content');
-    // Limpiar slides antiguos, pero mantener botones prev/next
-    const oldSlides = modalContent.querySelectorAll('.mySlides');
-    oldSlides.forEach(slide => slide.remove());
+    const mosaicos = document.getElementById('photo-mosaics');
+    if (!mosaicos) return;
 
-    misFotos.forEach((foto, index) => {
-        // Generar la diapositiva del carrusel horizontal
-        const divCarrusel = document.createElement('div');
-        divCarrusel.className = `carousel-slide ${foto.cat}`;
-        divCarrusel.dataset.cat = foto.cat;
-        divCarrusel.setAttribute('data-cat-label', foto.cat.charAt(0).toUpperCase() + foto.cat.slice(1));
-        divCarrusel.innerHTML = `<img src="${foto.src}" alt="Fotografía de ${foto.cat} por Diego Alvarado" loading="lazy" decoding="async">`;
-        contenedor.appendChild(divCarrusel);
+    mosaicos.innerHTML = '';
+    fotosVisor = [];
 
-        // Generar las diapositivas del visor de pantalla completa (SIN cargar la imagen todavía;
-        // solo se descarga cuando el usuario realmente la abre, para no saturar la carga inicial)
-        const divSlide = document.createElement('div');
-        divSlide.className = `mySlides ${foto.cat}`;
-        divSlide.innerHTML = `<img data-src="${foto.src}" alt="Fotografía de ${foto.cat} por Diego Alvarado, vista ampliada">`;
+    // Agrupar las fotos por carpeta conservando el orden de CATEGORIAS_ACTIVAS
+    const categorias = (typeof CATEGORIAS_ACTIVAS !== 'undefined')
+        ? CATEGORIAS_ACTIVAS.map(c => c.cat)
+        : [...new Set(misFotos.map(f => f.cat))];
 
-        // Buscar el último elemento .mySlides para insertarlo después, o al inicio del contenedor
-        const lastSlide = modalContent.querySelector('.mySlides:last-of-type');
-        if (lastSlide) {
-            lastSlide.parentNode.insertBefore(divSlide, lastSlide.nextSibling);
-        } else {
-            modalContent.insertBefore(divSlide, modalContent.firstChild);
-        }
+    categorias.forEach(cat => {
+        const fotos = misFotos.filter(f => f.cat === cat);
+        if (fotos.length === 0) return;
+
+        const grupo = document.createElement('section');
+        grupo.className = 'mosaic-group';
+        grupo.dataset.cat = cat;
+
+        const titulo = document.createElement('h2');
+        titulo.className = 'mosaic-group-title';
+        titulo.textContent = nombreCategoriaFoto(cat);
+        grupo.appendChild(titulo);
+
+        const grid = document.createElement('div');
+        grid.className = 'photo-grid';
+
+        fotos.forEach(foto => {
+            const index = misFotos.indexOf(foto);
+            // Cada foto es un botón con la misma imagen del mosaico: al pulsarla se
+            // abre en pantalla completa sin salir de la página.
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `mosaic-item photo-item ${foto.cat}`;
+            btn.dataset.cat = foto.cat;
+            btn.setAttribute('aria-label', `Ver foto de ${foto.cat} en pantalla completa`);
+
+            const img = document.createElement('img');
+            img.src = foto.src;
+            img.alt = `Fotografía de ${foto.cat} por Diego Alvarado`;
+            img.loading = 'lazy';
+            img.decoding = 'async';
+            btn.appendChild(img);
+
+            btn.addEventListener('click', () => openViewer(index));
+            grid.appendChild(btn);
+        });
+
+        grupo.appendChild(grid);
+        mosaicos.appendChild(grupo);
     });
 
     // Al cargar por primera vez, mostramos "Todo"
     filterSelection('all');
-
-    // Añadir el evento click a las fotos del carrusel DESPUÉS de cargarlas
-    const carruselImgs = contenedor.querySelectorAll('.carousel-slide img');
-    carruselImgs.forEach(img => {
-        img.addEventListener('click', () => {
-            const src = img.getAttribute('src');
-            openViewer(src);
-        });
-    });
 }
 
 // =========================================================
 // 4. FILTRADO LÓGICO (Todo o por categoría)
 // =========================================================
 function filterSelection(c) {
-    // Si el modal está abierto y cambia el filtro, cerrarlo
-    const modal = document.getElementById("image-viewer");
-    if (modal && modal.style.display === "flex") {
-        closeViewer();
-    }
+    // Si el visor está abierto y cambia el filtro, cerrarlo
+    closeViewer();
 
-    // Si la categoría cambió, reiniciar slideIndex
-    if (categoriaActual !== c) {
-        slideIndex = 1;
-        categoriaActual = c;
-    }
+    lineaCategoriaFotos = c;
+    fotosVisor = fotosDeCategoria(c);
 
-    const items = document.getElementsByClassName("carousel-slide");
-    const slides = document.getElementsByClassName("mySlides");
-    const btns = document.getElementsByClassName("filter-btn");
-
-    // Mostrar diapositivas del carrusel según filtro
+    const items = document.querySelectorAll('.photo-item');
     for (let i = 0; i < items.length; i++) {
-        items[i].classList.remove("show");
-        if (c === 'all' || items[i].dataset.cat === c) {
-            items[i].classList.add("show");
-        }
+        const mostrar = c === 'all' || items[i].dataset.cat === c;
+        items[i].classList.toggle('show', mostrar);
     }
 
-    // Filtrar también las diapositivas del visor de pantalla completa
-    for (let i = 0; i < slides.length; i++) {
-        slides[i].classList.remove("filtrado-activo");
-        if (c === 'all') {
-            slides[i].classList.add("filtrado-activo");
-        } else if (slides[i].classList.contains(c)) {
-            slides[i].classList.add("filtrado-activo");
-        }
-    }
+    // Mostrar solo los bloques de categoría que tienen fotos visibles
+    document.querySelectorAll('.mosaic-group').forEach(grupo => {
+        grupo.hidden = !(c === 'all' || grupo.dataset.cat === c);
+    });
 
     // Actualizar estilo de botones (comparando el valor real del filtro, no el texto:
     // antes fallaba si el idioma activo era inglés)
-    for (let b of btns) {
-        b.classList.remove("active");
-        if (b.dataset.filter === c) {
-            b.classList.add("active");
-        }
-    }
-
-    // Reiniciar el carrusel con el nuevo subconjunto de fotos visibles
-    iniciarCarrusel();
+    document.querySelectorAll('#filter-container .filter-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.filter === c);
+    });
 }
 
 // Botones de filtro: un solo listener delegado en vez de onclick inline
@@ -197,317 +203,154 @@ if (filtroContenedor) {
 }
 
 // =========================================================
-// 4.5. CARRUSEL AUTOMÁTICO DE FOTOGRAFÍAS
+// 5. VISOR DE PANTALLA COMPLETA DE LAS FOTOGRAFÍAS
 // =========================================================
-// Ventana fija de 4 fotos: la 2ª de izquierda a derecha es siempre la
-// resaltada. Se mueve con "transform" sobre .carousel-track — NUNCA con
-// scrollIntoView ni con el scroll del documento — por eso el movimiento del
-// carrusel jamás interfiere con la parte de la página en la que estés.
-let carruselIntervalId = null;
-let carruselSlides = [];
-let carruselInicio = 0;
-let carruselPausado = false;
-let carruselReanudarTimeout = null;
-let carruselListenersListos = false;
-let carruselResizeTimeout = null;
+// Muestra una foto llena de pantalla sobre fondo oscuro, con flechas para
+// pasar a las demás de la misma categoría (también con teclado y swipe).
+let visorAbierto = false;
 
-function detenerCarrusel() {
-    if (carruselIntervalId) clearInterval(carruselIntervalId);
-    carruselIntervalId = null;
-}
-
-function medirPasoCarrusel(track) {
-    if (carruselSlides.length === 0) return 0;
-    const anchoSlide = carruselSlides[0].getBoundingClientRect().width;
-    const estilos = getComputedStyle(track);
-    const gapPx = parseFloat(estilos.columnGap || estilos.gap || '0') || 0;
-    return anchoSlide + gapPx;
-}
-
-function posicionarCarrusel() {
-    const track = document.getElementById('main-gallery');
-    if (!track || carruselSlides.length === 0) return;
-    const paso = medirPasoCarrusel(track);
-    track.style.transform = `translateX(-${carruselInicio * paso}px)`;
-}
-
-function avanzarVentanaCarrusel(direccion) {
-    if (carruselSlides.length === 0) return;
-    // Cuántas posiciones de inicio son válidas para que siempre quepan 3 fotos
-    const totalPosiciones = Math.max(1, carruselSlides.length - 2);
-    carruselInicio = (carruselInicio + direccion + totalPosiciones) % totalPosiciones;
-    posicionarCarrusel();
-}
-
-function iniciarCarrusel() {
-    detenerCarrusel();
-    const track = document.getElementById('main-gallery');
-    if (!track) return;
-
-    carruselSlides = Array.from(track.querySelectorAll('.carousel-slide.show'));
-    carruselInicio = 0;
-    if (carruselSlides.length === 0) return;
-
-    posicionarCarrusel();
-
-    if (carruselSlides.length > 3) {
-        carruselIntervalId = setInterval(() => {
-            if (carruselPausado) return;
-            avanzarVentanaCarrusel(1);
-        }, 2000);
-    }
-
-    inicializarInteraccionCarrusel();
-}
-
-function irASlideCarrusel(direccion) {
-    avanzarVentanaCarrusel(direccion);
-    carruselPausado = true;
-    if (carruselReanudarTimeout) clearTimeout(carruselReanudarTimeout);
-    carruselReanudarTimeout = setTimeout(() => { carruselPausado = false; }, 10000);
-}
-
-// Escuchar arrastre/swipe y pausar el avance automático 10s tras cualquier
-// interacción manual. Se registra UNA sola vez (no en cada cambio de filtro).
-function inicializarInteraccionCarrusel() {
-    if (carruselListenersListos) return;
-    const track = document.getElementById('main-gallery');
-    const viewport = track ? track.parentElement : null;
-    if (!viewport) return;
-
-    const pausarTemporal = () => {
-        carruselPausado = true;
-        if (carruselReanudarTimeout) clearTimeout(carruselReanudarTimeout);
-        carruselReanudarTimeout = setTimeout(() => { carruselPausado = false; }, 10000);
-    };
-
-    let touchStartX = 0;
-    // Arrastre con mouse / touch: al soltar, si el recorrido supera 40px
-    // se avanza o retrocede. Solo se registra en el arrastre (y no en el click)
-    // si el puntero se movió, para que hacer clic en una foto siga abriendo el visor.
-    let arrastrando = false;
-    let dragStartX = 0;
-    let dragMoved = false;
-
-    viewport.addEventListener('wheel', pausarTemporal, { passive: true });
-    viewport.addEventListener('pointerdown', (e) => {
-        if (e.button !== 0) return;
-        arrastrando = true;
-        dragMoved = false;
-        dragStartX = e.clientX;
-        pausarTemporal();
-    });
-    viewport.addEventListener('pointermove', (e) => {
-        if (!arrastrando) return;
-        if (Math.abs(e.clientX - dragStartX) > 6) dragMoved = true;
-    });
-    const soltarArrastre = (e) => {
-        if (!arrastrando) return;
-        arrastrando = false;
-        const diferencia = dragStartX - e.clientX;
-        if (Math.abs(diferencia) > 40) {
-            // Esperar un tick a que terminen los handlers de click antes de
-            // bloquearlos: si fue arrastre no debe abrirse el visor.
-            pausarTemporal();
-            setTimeout(() => {
-                arrastrando = dragMoved = false;
-                avanzarVentanaCarrusel(diferencia > 0 ? 1 : -1);
-            }, 0);
-            viewport.dataset.arrastre = '1';
-        } else {
-            viewport.dataset.arrastre = '';
-            arrastrando = false;
-        }
-    };
-    viewport.addEventListener('pointerup', soltarArrastre);
-    viewport.addEventListener('pointercancel', () => { arrastrando = false; });
-    // Si se arrastró, el click no debe abrir el visor
-    viewport.addEventListener('click', (e) => {
-        if (viewport.dataset.arrastre === '1') {
-            e.stopPropagation();
-            e.preventDefault();
-            viewport.dataset.arrastre = '';
-        }
-    }, true);
-
-    // Swipe táctil (fallback por si pointer events no cubren el gesto)
-    viewport.addEventListener('touchstart', (e) => {
-        touchStartX = e.changedTouches[0].screenX;
-        pausarTemporal();
-    }, { passive: true });
-    viewport.addEventListener('touchend', (e) => {
-        const diferencia = touchStartX - e.changedTouches[0].screenX;
-        if (Math.abs(diferencia) > 40) {
-            avanzarVentanaCarrusel(diferencia > 0 ? 1 : -1);
-        }
-    }, { passive: true });
-
-    carruselListenersListos = true;
-}
-
-// Recalcular la posición si cambia el tamaño de ventana (los anchos de las
-// fotos son responsive), sin reiniciar el índice ni el temporizador
-window.addEventListener('resize', () => {
-    if (carruselResizeTimeout) clearTimeout(carruselResizeTimeout);
-    carruselResizeTimeout = setTimeout(posicionarCarrusel, 150);
-});
-
-// =========================================================
-// 5. LÓGICA DEL VISOR DE PANTALLA COMPLETA
-// =========================================================
-
-// Activa la carga real de la imagen (data-src -> src) solo cuando la diapositiva
-// se necesita, en vez de descargar las 44 fotos completas al abrir la página
-function activarImagenSlide(slide) {
-    if (!slide) return;
-    const img = slide.querySelector('img');
-    if (img && !img.getAttribute('src') && img.dataset.src) {
-        img.src = img.dataset.src;
-    }
-}
-
-function openViewer(src) {
-    const modal = document.getElementById("image-viewer");
+function actualizarVisor() {
+    const modal = document.getElementById('image-viewer');
     if (!modal) return;
-    modal.style.display = "flex";
-    modal.setAttribute("aria-hidden", "false");
-    document.body.style.overflow = "hidden";
+    const contenido = document.getElementById('slideshow-content');
+    const flechaPrev = document.getElementById('viewer-prev');
+    const flechaNext = document.getElementById('viewer-next');
+    if (!contenido) return;
 
-    // Encontrar el índice de la foto que se hizo click dentro de los slides filtrados
-    const currentSlides = document.querySelectorAll('.mySlides.filtrado-activo');
-    let targetIndex = 1;
-    currentSlides.forEach((slide, index) => {
-        if (slide.querySelector('img').getAttribute('src') === src) {
-            targetIndex = index + 1;
-        }
-    });
+    // Quitar la foto anterior del visor
+    contenido.querySelectorAll('.viewer-photo').forEach(el => el.remove());
 
-    console.log('🖼️ openViewer - Total slides filtrados:', currentSlides.length, 'Target index:', targetIndex);
+    if (!visorAbierto || fotosVisor.length === 0) return;
 
-    // Reiniciar el slideIndex a la foto que se hizo click
-    slideIndex = 1;
-    currentSlide(targetIndex);
+    // Asegurar el índice dentro del rango
+    if (slideIndex < 0) slideIndex = fotosVisor.length - 1;
+    if (slideIndex >= fotosVisor.length) slideIndex = 0;
+
+    const foto = fotosVisor[slideIndex];
+    const img = document.createElement('img');
+    img.className = 'viewer-photo';
+    img.src = foto.src;
+    img.alt = `Fotografía de ${foto.cat} por Diego Alvarado, vista ampliada`;
+    contenido.insertBefore(img, contenido.firstChild);
+
+    const hayVarias = fotosVisor.length > 1;
+    if (flechaPrev) flechaPrev.hidden = !hayVarias;
+    if (flechaNext) flechaNext.hidden = !hayVarias;
+}
+
+// Abre el visor en la foto indicada (índice dentro de misFotos)
+function openViewer(indice) {
+    const modal = document.getElementById('image-viewer');
+    if (!modal || fotosVisor.length === 0) return;
+
+    const foto = misFotos[indice];
+    if (!foto) return;
+
+    // Posición de esa foto dentro de la lista visible (categoría activa)
+    slideIndex = fotosVisor.findIndex(f => f.src === foto.src);
+    if (slideIndex < 0) slideIndex = 0;
+
+    visorAbierto = true;
+    modal.style.display = 'flex';
+    modal.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+
+    actualizarVisor();
+    const closeBtn = document.getElementById('viewer-close');
+    if (closeBtn) closeBtn.focus();
 }
 
 function closeViewer() {
-    const modal = document.getElementById("image-viewer");
+    const modal = document.getElementById('image-viewer');
     if (!modal) return;
-    modal.style.display = "none";
-    modal.setAttribute("aria-hidden", "true");
-    document.body.style.overflow = "auto"; // Restaurar scroll
+    if (!visorAbierto && modal.style.display !== 'flex') return;
+    visorAbierto = false;
+    modal.style.display = 'none';
+    modal.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+    const contenido = document.getElementById('slideshow-content');
+    if (contenido) contenido.querySelectorAll('.viewer-photo').forEach(el => el.remove());
+}
+
+function plusSlides(n) {
+    if (!visorAbierto || fotosVisor.length === 0) return;
+    slideIndex = (slideIndex + n + fotosVisor.length) % fotosVisor.length;
+    actualizarVisor();
 }
 
 // Controles del visor (botones con listeners en vez de onclick inline)
 const viewerCloseBtn = document.getElementById('viewer-close');
 if (viewerCloseBtn) viewerCloseBtn.addEventListener('click', closeViewer);
 const viewerPrevBtn = document.getElementById('viewer-prev');
-if (viewerPrevBtn) viewerPrevBtn.addEventListener('click', () => plusSlides(-1));
+if (viewerPrevBtn) viewerPrevBtn.addEventListener('click', (e) => { e.stopPropagation(); plusSlides(-1); });
 const viewerNextBtn = document.getElementById('viewer-next');
-if (viewerNextBtn) viewerNextBtn.addEventListener('click', () => plusSlides(1));
+if (viewerNextBtn) viewerNextBtn.addEventListener('click', (e) => { e.stopPropagation(); plusSlides(1); });
 
-// =========================================================
-// SOPORTE PARA GESTOS DE SWIPE EN MÓVIL
-// =========================================================
-let touchStartX = 0;
-let touchEndX = 0;
-
-const modal = document.getElementById("image-viewer");
-
-if (modal) {
-    modal.addEventListener('touchstart', (e) => {
-        touchStartX = e.changedTouches[0].screenX;
-    }, false);
-
-    modal.addEventListener('touchend', (e) => {
-        touchEndX = e.changedTouches[0].screenX;
-        detectarSwipe();
-    }, false);
-}
-
-function detectarSwipe() {
-    const diferencia = touchStartX - touchEndX;
-    const umbral = 50; // Mínima distancia para detectar swipe
-
-    if (diferencia > umbral) {
-        // Swipe hacia la izquierda = siguiente foto
-        plusSlides(1);
-    } else if (diferencia < -umbral) {
-        // Swipe hacia la derecha = foto anterior
-        plusSlides(-1);
-    }
-}
-
-// Controles del Carrusel
-function plusSlides(n) {
-    showSlides(slideIndex += n);
-}
-
-function currentSlide(n) {
-    showSlides(slideIndex = n);
-}
-
-function showSlides(n) {
-    let i;
-    // Solo operamos sobre las diapositivas que pasaron el filtro activo
-    const slides = document.querySelectorAll('.mySlides.filtrado-activo');
-    if (slides.length === 0) return; // Si no hay fotos de esa categoría, no hacer nada
-
-    // Validar y ajustar el índice
-    if (n > slides.length) { slideIndex = 1; }
-    if (n < 1) { slideIndex = slides.length; }
-
-    console.log('📊 showSlides - slideIndex:', slideIndex, 'Total slides filtrados:', slides.length);
-
-    // PRIMERO: Ocultar TODOS los slides (sin excepción)
-    const allSlides = document.querySelectorAll('.mySlides');
-    console.log('🔍 Total slides en el DOM:', allSlides.length);
-    allSlides.forEach(slide => {
-        slide.style.display = "none";
+// Clic en el fondo (fuera de la foto) cierra el visor
+const viewerModal = document.getElementById('image-viewer');
+if (viewerModal) {
+    viewerModal.addEventListener('click', (e) => {
+        if (e.target === viewerModal) closeViewer();
     });
-
-    // SEGUNDA: Mostrar SOLO el slide actual del conjunto filtrado
-    if (slideIndex > 0 && slideIndex <= slides.length) {
-        slides[slideIndex - 1].style.display = "block";
-        activarImagenSlide(slides[slideIndex - 1]);
-        // Precargar la siguiente para que el avance se sienta instantáneo
-        activarImagenSlide(slides[slideIndex % slides.length]);
-        console.log('✅ Mostrando slide:', slideIndex, 'de', slides.length);
-    }
 }
 
-// Soporte para flechas del teclado
+// Swipe táctil para pasar de foto dentro del visor
+let visorTouchStartX = 0;
+let visorTouchEndX = 0;
+
+if (viewerModal) {
+    viewerModal.addEventListener('touchstart', (e) => {
+        visorTouchStartX = e.changedTouches[0].screenX;
+    }, { passive: true });
+
+    viewerModal.addEventListener('touchend', (e) => {
+        visorTouchEndX = e.changedTouches[0].screenX;
+        const diferencia = visorTouchStartX - visorTouchEndX;
+        if (diferencia > 50) plusSlides(1);
+        else if (diferencia < -50) plusSlides(-1);
+    }, { passive: true });
+}
+
+// Soporte para flechas del teclado y Escape
 document.addEventListener('keydown', (e) => {
-    const viewer = document.getElementById("image-viewer");
-    if (viewer && viewer.style.display === "flex") {
-        if (e.key === "ArrowLeft") plusSlides(-1);
-        if (e.key === "ArrowRight") plusSlides(1);
-        if (e.key === "Escape") closeViewer();
+    const viewer = document.getElementById('image-viewer');
+    if (viewer && viewer.style.display === 'flex') {
+        if (e.key === 'ArrowLeft') plusSlides(-1);
+        if (e.key === 'ArrowRight') plusSlides(1);
+        if (e.key === 'Escape') closeViewer();
     }
 });
 
 // =========================================================
-// 5.5. PÁGINA DE VIDEO (video.html)
+// 5.5. PÁGINA DE VIDEO (video.html) - LINKS DE YOUTUBE
 // =========================================================
-// Los videos van en carpetas de la web: videos/turismo, videos/hospedaje,
-// videos/deportes y videos/estilo-de-vida. generate-videos.py las escanea y
-// genera videos-auto.js (VIDEO_CATEGORIAS). Aquí se pinta la lista horizontal
-// de temas y la grilla de videos del tema seleccionado.
+// Los videos se definen en videos-youtube.js (VIDEOS_YOUTUBE): una lista de
+// temas, cada uno con sus links de YouTube. Aquí se pinta la lista horizontal
+// de temas y, para el tema seleccionado, las tarjetas con el reproductor
+// embebido de YouTube (solo se carga el iframe; no hay archivos locales).
 let lineaCategoriaVideos = 'all';
 
+// Saca el ID de un link de YouTube en cualquiera de sus formatos:
+// watch?v=ID, youtu.be/ID, youtube.com/embed/ID, /shorts/ID
+function youtubeId(url) {
+    if (!url) return '';
+    const m = String(url).match(/(?:youtube\.com\/(?:watch\?.*v=|embed\/|shorts\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+    return m ? m[1] : '';
+}
+
 function videosDeCategoria(cat) {
-    const categorias = (typeof VIDEO_CATEGORIAS !== 'undefined') ? VIDEO_CATEGORIAS : [];
+    const temas = (typeof VIDEOS_YOUTUBE !== 'undefined') ? VIDEOS_YOUTUBE : [];
     const lista = [];
-    categorias.forEach(categoria => {
-        if (cat !== 'all' && categoria.cat !== cat) return;
-        (categoria.archivos || []).forEach(video => {
-            const archivo = typeof video === 'string' ? video : video.archivo;
-            const portada = typeof video === 'string' ? '' : (video.portada || '');
+    temas.forEach(tema => {
+        if (cat !== 'all' && tema.cat !== cat) return;
+        (tema.videos || []).forEach(video => {
+            const id = youtubeId(video.url);
+            if (!id) return; // link inválido: se ignora sin romper la página
             lista.push({
-                cat: categoria.cat,
-                nombre: idiomaActual === 'es' ? categoria.es : categoria.en,
-                src: `videos/${categoria.cat}/${archivo}`,
-                portada: portada ? `videos/${categoria.cat}/${portada}` : '',
-                archivo
+                cat: tema.cat,
+                nombre: idiomaActual === 'es' ? tema.es : tema.en,
+                titulo: video.titulo || '',
+                id
             });
         });
     });
@@ -515,13 +358,13 @@ function videosDeCategoria(cat) {
 }
 
 function categoriasPorCat(cat) {
-    const categorias = (typeof VIDEO_CATEGORIAS !== 'undefined') ? VIDEO_CATEGORIAS : [];
-    return categorias.find(c => c.cat === cat) || { es: cat, en: cat };
+    const temas = (typeof VIDEOS_YOUTUBE !== 'undefined') ? VIDEOS_YOUTUBE : [];
+    return temas.find(t => t.cat === cat) || { es: cat, en: cat };
 }
 
 function generarBotonesTemaVideos() {
     const contenedor = document.getElementById('video-filter-container');
-    if (!contenedor || typeof VIDEO_CATEGORIAS === 'undefined') return;
+    if (!contenedor || typeof VIDEOS_YOUTUBE === 'undefined') return;
 
     contenedor.innerHTML = '';
 
@@ -534,14 +377,14 @@ function generarBotonesTemaVideos() {
     btnTodo.textContent = 'Todo';
     contenedor.appendChild(btnTodo);
 
-    VIDEO_CATEGORIAS.forEach(categoria => {
+    VIDEOS_YOUTUBE.forEach(tema => {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'filter-btn';
-        btn.dataset.tema = categoria.cat;
-        btn.setAttribute('data-es', categoria.es);
-        btn.setAttribute('data-en', categoria.en);
-        btn.textContent = categoria.es;
+        btn.dataset.tema = tema.cat;
+        btn.setAttribute('data-es', tema.es);
+        btn.setAttribute('data-en', tema.en);
+        btn.textContent = tema.es;
         contenedor.appendChild(btn);
     });
 }
@@ -552,11 +395,6 @@ function filtrarVideos(cat) {
         btn.classList.toggle('active', btn.dataset.tema === cat);
     });
     renderizarVideos();
-    // La tarjeta vacía usa data-es/data-en: traducirla al idioma activo
-    document.querySelectorAll('#video-grid [data-es]').forEach(el => {
-        const valor = el.getAttribute(`data-${idiomaActual}`);
-        if (valor !== null) el.textContent = valor;
-    });
 }
 
 function renderizarVideos() {
@@ -569,8 +407,8 @@ function renderizarVideos() {
     if (lista.length === 0) {
         const categoria = lineaCategoriaVideos === 'all' ? null : categoriasPorCat(lineaCategoriaVideos);
         const tema = categoria ? (idiomaActual === 'es' ? ` de ${categoria.es}` : ` for ${categoria.en}`) : '';
-        const emptyEs = `Aún no hay videos${tema}. Muy pronto voy a compartir mis mejores clips de Instagram.`;
-        const emptyEn = `No videos${tema} yet. My best Instagram clips are coming soon.`;
+        const emptyEs = `Aún no hay videos${tema}. Muy pronto voy a compartir mis videos de YouTube.`;
+        const emptyEn = `No videos${tema} yet. My YouTube videos are coming soon.`;
         const btnEs = 'Ver en Instagram';
         const btnEn = 'View on Instagram';
         grid.innerHTML = `
@@ -585,24 +423,18 @@ function renderizarVideos() {
         const card = document.createElement('figure');
         card.className = 'video-card';
 
-        const elVideo = document.createElement('video');
-        elVideo.src = video.src;
-        elVideo.controls = true;
-        elVideo.preload = 'metadata';
-        elVideo.playsInline = true;
-        elVideo.setAttribute('playsinline', '');
-        if (video.portada) elVideo.poster = video.portada;
-        elVideo.addEventListener('play', () => {
-            // Solo un video suena a la vez
-            document.querySelectorAll('#video-grid video').forEach(v => {
-                if (v !== elVideo) v.pause();
-            });
-        });
-        card.appendChild(elVideo);
+        const frame = document.createElement('iframe');
+        frame.src = `https://www.youtube-nocookie.com/embed/${video.id}?rel=0`;
+        frame.title = video.titulo || `Video de ${video.nombre} por Diego Alvarado`;
+        frame.loading = 'lazy';
+        frame.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share');
+        frame.setAttribute('allowfullscreen', '');
+        frame.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+        card.appendChild(frame);
 
         const caption = document.createElement('figcaption');
         caption.className = 'video-name';
-        caption.textContent = video.nombre;
+        caption.textContent = video.titulo || video.nombre;
         card.appendChild(caption);
 
         grid.appendChild(card);
@@ -653,8 +485,6 @@ function cambiarIdioma() {
     if (document.getElementById('video-filter-container')) {
         const temaActivo = lineaCategoriaVideos;
         generarBotonesTemaVideos();
-        // Escribir el idioma nuevo directamente (idiomaActual ya cambió, así
-        // que leer data-es/data-en volvería a dejar el texto anterior).
         document.querySelectorAll('#video-filter-container .filter-btn').forEach(btn => {
             const texto = btn.getAttribute(`data-${idiomaActual}`);
             if (texto !== null) btn.textContent = texto;
@@ -766,14 +596,9 @@ function cerrarMenuMovil() {
 const langSwitchBtn = document.getElementById('lang-switch');
 if (langSwitchBtn) langSwitchBtn.addEventListener('click', cambiarIdioma);
 
-const carruselPrevBtn = document.getElementById('carousel-prev');
-const carruselNextBtn = document.getElementById('carousel-next');
-if (carruselPrevBtn) carruselPrevBtn.addEventListener('click', () => irASlideCarrusel(-1));
-if (carruselNextBtn) carruselNextBtn.addEventListener('click', () => irASlideCarrusel(1));
-
 window.onload = () => {
-    // La galería solo existe en la página principal (index.html)
-    if (document.getElementById('filter-container') && document.getElementById('main-gallery')) {
+    // Página de fotografía (fotografia.html)
+    if (document.getElementById('filter-container') && document.getElementById('photo-mosaics')) {
         generarBotonesFiltro(); // Generar botones dinámicos solo para carpetas con fotos
         cargarGaleria();
     }
