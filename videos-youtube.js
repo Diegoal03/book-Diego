@@ -18,6 +18,7 @@ const VIDEOS_YOUTUBE = [
     cat: "turismo",
     es: "Turismo",
     en: "Tourism",
+    fr: "Tourisme",
     videos: [
       // { titulo: "Ciudad de noche", url: "https://www.youtube.com/watch?v=XXXXXXXXXXX" },
     ],
@@ -26,7 +27,9 @@ const VIDEOS_YOUTUBE = [
     cat: "hospedaje",
     es: "Hospedaje",
     en: "Hospitality",
+    fr: "Hébergement",
     videos: [
+      { titulo: "Yoteguengue, Miraflores", url: "https://youtu.be/A8CgVhw2kcc" },
       // { titulo: "Suite con vista", url: "https://www.youtube.com/watch?v=XXXXXXXXXXX" },
     ],
   },
@@ -34,6 +37,7 @@ const VIDEOS_YOUTUBE = [
     cat: "deportes",
     es: "Deportes",
     en: "Sports",
+    fr: "Sport",
     videos: [
       // { titulo: "Partido en la montaña", url: "https://www.youtube.com/watch?v=XXXXXXXXXXX" },
     ],
@@ -42,6 +46,7 @@ const VIDEOS_YOUTUBE = [
     cat: "estilo-de-vida",
     es: "Estilo de vida",
     en: "Lifestyle",
+    fr: "Art de vivre",
     videos: [
       // { titulo: "Mañana de café", url: "https://www.youtube.com/watch?v=XXXXXXXXXXX" },
     ],

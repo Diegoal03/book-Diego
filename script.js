@@ -32,7 +32,7 @@ function cargarInventario() {
 cargarInventario();
 
 // =========================================================
-// 2. DICCIONARIO BILINGÜE
+// 2. DICCIONARIO TRILINGÜE (español, inglés, francés)
 // =========================================================
 const traducciones = {
     es: {
@@ -40,7 +40,69 @@ const traducciones = {
     },
     en: {
         bio: "Diego Alvarado captures the raw energy of life through the lens — from the intimate vulnerability of portrait work to the roaring freedom of motorcycle culture, the pulse of urban streets to the silent poetry of nature. With a cinematic eye and an artist's soul, Diego crafts images that don't just document moments — they feel them. Every frame is a narrative composed of light, shadow, and authentic human emotion.",
+    },
+    fr: {
+        bio: "Diego Alvarado capture l'énergie brute de la vie à travers son objectif — de la vulnérabilité intime du portrait à la liberté rugissante de la culture moto, du pouls des rues urbaines à la poésie silencieuse de la nature. Avec un œil cinématographique et une âme d'artiste, Diego crée des images qui ne se contentent pas de documenter des instants — elles les ressentent. Chaque image est un récit composé de lumière, d'ombre et d'émotion humaine authentique.",
     }
+};
+
+// Idiomas disponibles en orden: el botón de la barra rota ES → EN → FR → ES
+const IDIOMAS = ['es', 'en', 'fr'];
+const ETIQUETAS_IDIOMA = { es: 'EN', en: 'FR', fr: 'ES' };
+
+// Textos de interfaz que no están en el HTML (los genera script.js)
+const TEXTOS_UI = {
+    es: {
+        todo: 'Todo',
+        enviando: 'Enviando...',
+        errorEnvio: 'Hubo un problema al enviar el mensaje. Intenta de nuevo o escríbeme directo por Instagram o WhatsApp.',
+        sinVideos: (tema) => `Aún no hay videos${tema}. Muy pronto voy a compartir mis videos de YouTube.`,
+        sinVideosTema: (tema) => ` de ${tema}`,
+        verInstagram: 'Ver en Instagram',
+        videoTitulo: (tema) => `Video de ${tema} por Diego Alvarado`,
+        fotoAlt: (cat) => `Fotografía de ${cat} por Diego Alvarado`,
+        fotoAltAmpliada: (cat) => `Fotografía de ${cat} por Diego Alvarado, vista ampliada`,
+        verFoto: (cat) => `Ver foto de ${cat} en pantalla completa`,
+        numero: (n) => `Foto ${n}`,
+    },
+    en: {
+        todo: 'All',
+        enviando: 'Sending...',
+        errorEnvio: 'There was a problem sending your message. Please try again or message me directly on Instagram or WhatsApp.',
+        sinVideos: (tema) => `No videos${tema} yet. My YouTube videos are coming soon.`,
+        sinVideosTema: (tema) => ` for ${tema}`,
+        verInstagram: 'View on Instagram',
+        videoTitulo: (tema) => `Video of ${tema} by Diego Alvarado`,
+        fotoAlt: (cat) => `Photograph of ${cat} by Diego Alvarado`,
+        fotoAltAmpliada: (cat) => `Photograph of ${cat} by Diego Alvarado, enlarged view`,
+        verFoto: (cat) => `View ${cat} photo full screen`,
+        numero: (n) => `Photo ${n}`,
+    },
+    fr: {
+        todo: 'Tout',
+        enviando: 'Envoi en cours...',
+        errorEnvio: 'Un problème est survenu lors de l\'envoi. Réessayez ou écrivez-moi directement sur Instagram ou WhatsApp.',
+        sinVideos: (tema) => `Aucune vidéo${tema} pour le moment. Mes vidéos YouTube arrivent bientôt.`,
+        sinVideosTema: (tema) => ` dans la catégorie ${tema}`,
+        verInstagram: 'Voir sur Instagram',
+        videoTitulo: (tema) => `Vidéo de ${tema} par Diego Alvarado`,
+        fotoAlt: (cat) => `Photographie de ${cat} par Diego Alvarado`,
+        fotoAltAmpliada: (cat) => `Photographie de ${cat} par Diego Alvarado, vue agrandie`,
+        verFoto: (cat) => `Voir la photo ${cat} en plein écran`,
+        numero: (n) => `Photo ${n}`,
+    },
+};
+
+// Devuelve el objeto de textos del idioma activo
+function t() {
+    return TEXTOS_UI[idiomaActual] || TEXTOS_UI.es;
+}
+
+// Textos de accesibilidad del visor de fotos del inicio
+const ETIQUETAS_ACCESIBLES = {
+    es: { fotoAmpliada: 'Foto ampliada', fotoAmpliadaAlt: 'Foto ampliada de Diego Alvarado', cerrarFoto: 'Cerrar foto' },
+    en: { fotoAmpliada: 'Enlarged photo', fotoAmpliadaAlt: 'Enlarged photo by Diego Alvarado', cerrarFoto: 'Close photo' },
+    fr: { fotoAmpliada: 'Photo agrandie', fotoAmpliadaAlt: 'Photo agrandie de Diego Alvarado', cerrarFoto: 'Fermer la photo' },
 };
 
 // =========================================================
@@ -58,36 +120,51 @@ let categoriaActual = 'all'; // Rastrear la categoría actual para resetear el m
 // =========================================================
 // 2.5. GENERAR BOTONES DE FILTRO DINÁMICAMENTE
 // =========================================================
-// Nombre visible de una categoría de fotos (el valor de la carpeta con inicial mayúscula)
-function nombreCategoriaFoto(cat) {
+// Nombres de las categorías de fotos en los 3 idiomas (la clave es el nombre
+// de la carpeta). Si aparece una carpeta nueva sin traducción, se usa el
+// nombre de la carpeta con inicial mayúscula.
+const NOMBRES_CATEGORIA_FOTO = {
+    motor:       { es: 'Motor',       en: 'Motor',       fr: 'Moto' },
+    naturaleza:  { es: 'Naturaleza',  en: 'Nature',      fr: 'Nature' },
+    retrato:     { es: 'Retrato',     en: 'Portrait',    fr: 'Portrait' },
+    urbano:      { es: 'Urbano',      en: 'Urban',       fr: 'Urbain' },
+};
+
+function nombreCategoriaFoto(cat, idioma) {
+    const id = idioma || idiomaActual;
+    const mapa = NOMBRES_CATEGORIA_FOTO[cat];
+    if (mapa && mapa[id]) return mapa[id];
     return cat.charAt(0).toUpperCase() + cat.slice(1);
 }
 
 function generarBotonesFiltro() {
     const contenedor = document.getElementById('filter-container');
+    if (!contenedor) return;
     contenedor.innerHTML = '';
 
-    // Crear botón "Todo"
+    const ui = t();
+    // Crear botón "Todo / All / Tout"
     const btnTodo = document.createElement('button');
     btnTodo.className = 'filter-btn active';
     btnTodo.type = 'button';
-    btnTodo.setAttribute('data-es', 'Todo');
-    btnTodo.setAttribute('data-en', 'All');
-    btnTodo.textContent = 'Todo';
+    btnTodo.setAttribute('data-es', TEXTOS_UI.es.todo);
+    btnTodo.setAttribute('data-en', TEXTOS_UI.en.todo);
+    btnTodo.setAttribute('data-fr', TEXTOS_UI.fr.todo);
+    btnTodo.textContent = ui.todo;
     btnTodo.dataset.filter = 'all';
     contenedor.appendChild(btnTodo);
 
     // Crear botones para cada categoría que tenga fotos
     if (typeof CATEGORIAS_ACTIVAS !== 'undefined') {
         CATEGORIAS_ACTIVAS.forEach(categoria => {
-            const nombre = nombreCategoriaFoto(categoria.cat);
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'filter-btn';
             btn.setAttribute('data-filter', categoria.cat);
-            btn.setAttribute('data-es', nombre);
-            btn.setAttribute('data-en', nombre);
-            btn.textContent = nombre;
+            btn.setAttribute('data-es', nombreCategoriaFoto(categoria.cat, 'es'));
+            btn.setAttribute('data-en', nombreCategoriaFoto(categoria.cat, 'en'));
+            btn.setAttribute('data-fr', nombreCategoriaFoto(categoria.cat, 'fr'));
+            btn.textContent = nombreCategoriaFoto(categoria.cat, idiomaActual);
             contenedor.appendChild(btn);
         });
     }
@@ -129,7 +206,11 @@ function cargarGaleria() {
 
         const titulo = document.createElement('h2');
         titulo.className = 'mosaic-group-title';
-        titulo.textContent = nombreCategoriaFoto(cat);
+        titulo.setAttribute('data-cat-nombre', cat);
+        titulo.setAttribute('data-es', nombreCategoriaFoto(cat, 'es'));
+        titulo.setAttribute('data-en', nombreCategoriaFoto(cat, 'en'));
+        titulo.setAttribute('data-fr', nombreCategoriaFoto(cat, 'fr'));
+        titulo.textContent = nombreCategoriaFoto(cat, idiomaActual);
         grupo.appendChild(titulo);
 
         const grid = document.createElement('div');
@@ -143,11 +224,11 @@ function cargarGaleria() {
             btn.type = 'button';
             btn.className = `mosaic-item photo-item ${foto.cat}`;
             btn.dataset.cat = foto.cat;
-            btn.setAttribute('aria-label', `Ver foto de ${foto.cat} en pantalla completa`);
+            btn.setAttribute('aria-label', t().verFoto(nombreCategoriaFoto(foto.cat)));
 
             const img = document.createElement('img');
             img.src = foto.src;
-            img.alt = `Fotografía de ${foto.cat} por Diego Alvarado`;
+            img.alt = t().fotoAlt(nombreCategoriaFoto(foto.cat));
             img.loading = 'lazy';
             img.decoding = 'async';
             btn.appendChild(img);
@@ -230,7 +311,7 @@ function actualizarVisor() {
     const img = document.createElement('img');
     img.className = 'viewer-photo';
     img.src = foto.src;
-    img.alt = `Fotografía de ${foto.cat} por Diego Alvarado, vista ampliada`;
+    img.alt = t().fotoAltAmpliada(nombreCategoriaFoto(foto.cat));
     contenido.insertBefore(img, contenido.firstChild);
 
     const hayVarias = fotosVisor.length > 1;
@@ -338,6 +419,12 @@ function youtubeId(url) {
     return m ? m[1] : '';
 }
 
+// Nombre del tema de video en el idioma activo (fr cae a en si no está)
+function nombreTemaVideo(tema, idioma) {
+    const id = idioma || idiomaActual;
+    return tema[id] || tema.en || tema.es || tema.cat;
+}
+
 function videosDeCategoria(cat) {
     const temas = (typeof VIDEOS_YOUTUBE !== 'undefined') ? VIDEOS_YOUTUBE : [];
     const lista = [];
@@ -348,7 +435,7 @@ function videosDeCategoria(cat) {
             if (!id) return; // link inválido: se ignora sin romper la página
             lista.push({
                 cat: tema.cat,
-                nombre: idiomaActual === 'es' ? tema.es : tema.en,
+                nombre: nombreTemaVideo(tema),
                 titulo: video.titulo || '',
                 id
             });
@@ -359,7 +446,8 @@ function videosDeCategoria(cat) {
 
 function categoriasPorCat(cat) {
     const temas = (typeof VIDEOS_YOUTUBE !== 'undefined') ? VIDEOS_YOUTUBE : [];
-    return temas.find(t => t.cat === cat) || { es: cat, en: cat };
+    const tema = temas.find(x => x.cat === cat);
+    return tema || { es: cat, en: cat, fr: cat };
 }
 
 function generarBotonesTemaVideos() {
@@ -367,14 +455,16 @@ function generarBotonesTemaVideos() {
     if (!contenedor || typeof VIDEOS_YOUTUBE === 'undefined') return;
 
     contenedor.innerHTML = '';
+    const ui = t();
 
     const btnTodo = document.createElement('button');
     btnTodo.type = 'button';
     btnTodo.className = 'filter-btn active';
     btnTodo.dataset.tema = 'all';
-    btnTodo.setAttribute('data-es', 'Todo');
-    btnTodo.setAttribute('data-en', 'All');
-    btnTodo.textContent = 'Todo';
+    btnTodo.setAttribute('data-es', TEXTOS_UI.es.todo);
+    btnTodo.setAttribute('data-en', TEXTOS_UI.en.todo);
+    btnTodo.setAttribute('data-fr', TEXTOS_UI.fr.todo);
+    btnTodo.textContent = ui.todo;
     contenedor.appendChild(btnTodo);
 
     VIDEOS_YOUTUBE.forEach(tema => {
@@ -382,9 +472,10 @@ function generarBotonesTemaVideos() {
         btn.type = 'button';
         btn.className = 'filter-btn';
         btn.dataset.tema = tema.cat;
-        btn.setAttribute('data-es', tema.es);
-        btn.setAttribute('data-en', tema.en);
-        btn.textContent = tema.es;
+        btn.setAttribute('data-es', nombreTemaVideo(tema, 'es'));
+        btn.setAttribute('data-en', nombreTemaVideo(tema, 'en'));
+        btn.setAttribute('data-fr', nombreTemaVideo(tema, 'fr'));
+        btn.textContent = nombreTemaVideo(tema);
         contenedor.appendChild(btn);
     });
 }
@@ -404,17 +495,23 @@ function renderizarVideos() {
     const lista = videosDeCategoria(lineaCategoriaVideos);
     grid.innerHTML = '';
 
+    const ui = t();
+
     if (lista.length === 0) {
         const categoria = lineaCategoriaVideos === 'all' ? null : categoriasPorCat(lineaCategoriaVideos);
-        const tema = categoria ? (idiomaActual === 'es' ? ` de ${categoria.es}` : ` for ${categoria.en}`) : '';
-        const emptyEs = `Aún no hay videos${tema}. Muy pronto voy a compartir mis videos de YouTube.`;
-        const emptyEn = `No videos${tema} yet. My YouTube videos are coming soon.`;
-        const btnEs = 'Ver en Instagram';
-        const btnEn = 'View on Instagram';
+        const nombreTema = categoria ? nombreTemaVideo(categoria) : '';
+        const textos = {};
+        IDIOMAS.forEach(id => {
+            const nombre = categoria ? nombreTemaVideo(categoria, id) : '';
+            textos[id] = {
+                empty: TEXTOS_UI[id].sinVideos(categoria ? TEXTOS_UI[id].sinVideosTema(nombre) : ''),
+                btn: TEXTOS_UI[id].verInstagram
+            };
+        });
         grid.innerHTML = `
             <div class="video-empty">
-                <p data-es="${emptyEs}" data-en="${emptyEn}">${idiomaActual === 'es' ? emptyEs : emptyEn}</p>
-                <a href="https://www.instagram.com/dieguito.rak/" target="_blank" rel="noopener" class="btn btn-ghost" data-es="${btnEs}" data-en="${btnEn}">${idiomaActual === 'es' ? btnEs : btnEn}</a>
+                <p data-es="${textos.es.empty}" data-en="${textos.en.empty}" data-fr="${textos.fr.empty}">${ui.sinVideos(nombreTema ? ui.sinVideosTema(nombreTema) : '')}</p>
+                <a href="https://www.instagram.com/dieguito.rak/" target="_blank" rel="noopener" class="btn btn-ghost" data-es="${textos.es.btn}" data-en="${textos.en.btn}" data-fr="${textos.fr.btn}">${ui.verInstagram}</a>
             </div>`;
         return;
     }
@@ -425,7 +522,7 @@ function renderizarVideos() {
 
         const frame = document.createElement('iframe');
         frame.src = `https://www.youtube-nocookie.com/embed/${video.id}?rel=0`;
-        frame.title = video.titulo || `Video de ${video.nombre} por Diego Alvarado`;
+        frame.title = video.titulo || ui.videoTitulo(video.nombre);
         frame.loading = 'lazy';
         frame.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share');
         frame.setAttribute('allowfullscreen', '');
@@ -454,13 +551,23 @@ if (filtroVideosContenedor) {
 // =========================================================
 // 6. TRADUCCIÓN COMPLETA
 // =========================================================
-function cambiarIdioma() {
-    idiomaActual = (idiomaActual === 'es') ? 'en' : 'es';
-    document.documentElement.lang = idiomaActual;
-    document.getElementById('lang-switch').innerText = (idiomaActual === 'es') ? 'EN' : 'ES';
+// Aplica el idioma indicado (es / en / fr) a toda la página: atributos del
+// documento, textos con data-es/data-en/data-fr, placeholders, biografía,
+// contenido dinámico (fotos, videos) y botones de WhatsApp.
+function aplicarIdioma(idioma) {
+    if (!IDIOMAS.includes(idioma)) idioma = 'es';
+    idiomaActual = idioma;
+    document.documentElement.lang = idioma;
+    try { localStorage.setItem('idioma', idioma); } catch (e) { /* sin almacenamiento */ }
+
+    const btnIdioma = document.getElementById('lang-switch');
+    if (btnIdioma) {
+        btnIdioma.innerText = ETIQUETAS_IDIOMA[idioma];
+        btnIdioma.setAttribute('aria-label', `Idioma: ${idioma.toUpperCase()}`);
+    }
 
     document.querySelectorAll('[data-es]').forEach(el => {
-        const valor = el.getAttribute(`data-${idiomaActual}`);
+        const valor = el.getAttribute(`data-${idioma}`);
         if (valor === null) return;
         // El <meta name="description"> guarda su texto en content, no en el body
         if (el.tagName === 'META') {
@@ -470,29 +577,94 @@ function cambiarIdioma() {
         }
     });
 
-    // Traducir Placeholders del Formulario
+    // Traducir placeholders del formulario
     document.querySelectorAll('input, textarea').forEach(el => {
-        if (el.hasAttribute(`data-${idiomaActual}-placeholder`)) {
-            el.placeholder = el.getAttribute(`data-${idiomaActual}-placeholder`);
+        if (el.hasAttribute(`data-${idioma}-placeholder`)) {
+            el.placeholder = el.getAttribute(`data-${idioma}-placeholder`);
         }
     });
 
+    // Biografía (SOBRE MÍ)
     const bioTextEl = document.getElementById('bio-text');
-    if (bioTextEl) bioTextEl.innerText = traducciones[idiomaActual].bio;
+    if (bioTextEl) bioTextEl.innerText = traducciones[idioma].bio;
 
-    // La grilla de video y los botones generados dinámicamente no tienen
-    // data-es/data-en en el HTML: se vuelven a pintar en el idioma activo.
+    // Página de inicio: alt/aria del mosaico (la foto ampliada se reescribe al abrir)
+    document.querySelectorAll('#home-mosaic .mosaic-item').forEach(btn => {
+        const cat = nombreCategoriaFoto(btn.dataset.cat || '');
+        if (!btn.dataset.cat) return;
+        btn.setAttribute('aria-label', t().verFoto(cat));
+        const img = btn.querySelector('img');
+        if (img) img.alt = t().fotoAlt(cat);
+    });
+    const lightbox = document.getElementById('lightbox');
+    if (lightbox) {
+        const acc = ETIQUETAS_ACCESIBLES[idioma];
+        lightbox.setAttribute('aria-label', acc.fotoAmpliada);
+        const lbImg = document.getElementById('lightbox-img');
+        if (lbImg) lbImg.alt = acc.fotoAmpliadaAlt;
+        const lbClose = document.getElementById('lightbox-close');
+        if (lbClose) lbClose.setAttribute('aria-label', acc.cerrarFoto);
+    }
+
+    // Página de fotografía: títulos de categoría, alt/aria de cada foto y botones
+    if (document.getElementById('photo-mosaics')) {
+        const filtroActivo = lineaCategoriaFotos;
+        generarBotonesFiltro();
+        document.querySelectorAll('#filter-container .filter-btn').forEach(btn => {
+            const texto = btn.getAttribute(`data-${idioma}`);
+            if (texto !== null) btn.textContent = texto;
+        });
+        document.querySelectorAll('.mosaic-group-title').forEach(h => {
+            const cat = h.dataset.catNombre;
+            if (cat) h.textContent = nombreCategoriaFoto(cat);
+        });
+        document.querySelectorAll('.photo-item').forEach(btn => {
+            const cat = nombreCategoriaFoto(btn.dataset.cat);
+            btn.setAttribute('aria-label', t().verFoto(cat));
+            const img = btn.querySelector('img');
+            if (img) img.alt = t().fotoAlt(cat);
+        });
+        filterSelection(filtroActivo);
+    }
+
+    // Página de vídeo: temas y tarjetas generados dinámicamente
     if (document.getElementById('video-filter-container')) {
         const temaActivo = lineaCategoriaVideos;
         generarBotonesTemaVideos();
         document.querySelectorAll('#video-filter-container .filter-btn').forEach(btn => {
-            const texto = btn.getAttribute(`data-${idiomaActual}`);
+            const texto = btn.getAttribute(`data-${idioma}`);
             if (texto !== null) btn.textContent = texto;
         });
-        filtrarVideos(temaActivo);
+        renderizarVideos();
     }
 
+    aplicarAria(idioma);
     actualizarWhatsapp();
+}
+
+// Etiquetas de accesibilidad (aria-label) que en el HTML están fijas en español
+const ARIA = {
+    es: { menu: 'Abrir menú', ig: 'Instagram de Diego Alvarado', whats: 'Escríbeme por WhatsApp', cerrarVisor: 'Cerrar visor', ant: 'Foto anterior', sig: 'Foto siguiente', temas: 'Temas de video' },
+    en: { menu: 'Open menu', ig: 'Diego Alvarado on Instagram', whats: 'Message me on WhatsApp', cerrarVisor: 'Close viewer', ant: 'Previous photo', sig: 'Next photo', temas: 'Video topics' },
+    fr: { menu: 'Ouvrir le menu', ig: 'Instagram de Diego Alvarado', whats: 'Écrire sur WhatsApp', cerrarVisor: 'Fermer le visionneur', ant: 'Photo précédente', sig: 'Photo suivante', temas: 'Thèmes vidéo' },
+};
+
+function aplicarAria(idioma) {
+    const e = ARIA[idioma] || ARIA.es;
+    const set = (sel, val) => document.querySelectorAll(sel).forEach(el => el.setAttribute('aria-label', val));
+    set('#nav-toggle', e.menu);
+    set('.nav-social', e.ig);
+    set('#whatsapp-float', e.whats);
+    set('#viewer-close', e.cerrarVisor);
+    set('#viewer-prev', e.ant);
+    set('#viewer-next', e.sig);
+}
+
+// El botón de la barra rota el idioma: ES → EN → FR → ES
+function cambiarIdioma() {
+    const i = IDIOMAS.indexOf(idiomaActual);
+    const siguiente = IDIOMAS[(i + 1) % IDIOMAS.length];
+    aplicarIdioma(siguiente);
 }
 
 // =========================================================
@@ -501,10 +673,14 @@ function cambiarIdioma() {
 function actualizarWhatsapp() {
     if (!WHATSAPP_NUMBER) return; // Sin número configurado, los botones quedan ocultos
 
+    const mensajesPorDefecto = {
+        es: 'Hola Diego, vi tu portafolio y me gustaría hablar sobre una colaboración.',
+        en: 'Hi Diego, I saw your portfolio and would like to talk about a collaboration.',
+        fr: 'Bonjour Diego, j\'ai vu votre portfolio et j\'aimerais discuter d\'une collaboration.'
+    };
+
     document.querySelectorAll('#whatsapp-float, #whatsapp-social-link').forEach(el => {
-        const mensaje = idiomaActual === 'es'
-            ? (el.getAttribute('data-msg-es') || 'Hola Diego, vi tu portafolio y me gustaría hablar sobre una colaboración.')
-            : (el.getAttribute('data-msg-en') || 'Hi Diego, I saw your portfolio and would like to talk about a collaboration.');
+        const mensaje = el.getAttribute(`data-msg-${idiomaActual}`) || el.getAttribute('data-msg-es') || mensajesPorDefecto[idiomaActual] || mensajesPorDefecto.es;
         el.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(mensaje)}`;
         el.hidden = false;
     });
@@ -525,7 +701,7 @@ function inicializarFormularioContacto() {
         const textoOriginal = submitBtn.innerText;
         if (errorBox) errorBox.hidden = true;
         submitBtn.disabled = true;
-        submitBtn.innerText = idiomaActual === 'es' ? 'Enviando...' : 'Sending...';
+        submitBtn.innerText = t().enviando;
 
         try {
             const respuesta = await fetch(form.action, {
@@ -546,9 +722,7 @@ function inicializarFormularioContacto() {
             if (errorBox) {
                 errorBox.hidden = false;
             } else {
-                alert(idiomaActual === 'es'
-                    ? 'Hubo un problema al enviar el mensaje. Intenta de nuevo o escríbeme directo por Instagram o WhatsApp.'
-                    : 'There was a problem sending your message. Please try again or message me directly on Instagram or WhatsApp.');
+                alert(t().errorEnvio);
             }
         }
     });
@@ -604,7 +778,7 @@ window.onload = () => {
     }
 
     const bioEl = document.getElementById('bio-text');
-    if (bioEl) bioEl.innerText = traducciones.es.bio;
+    if (bioEl) bioEl.innerText = traducciones[idiomaActual].bio;
 
     const yearEl = document.getElementById('year');
     if (yearEl) yearEl.innerText = new Date().getFullYear();
@@ -618,6 +792,16 @@ window.onload = () => {
         generarBotonesTemaVideos();
         filtrarVideos('all');
     }
+
+    // Idioma guardado por el usuario o el del navegador (solo si es uno de los 3)
+    let idiomInitial = 'es';
+    try {
+        const guardado = localStorage.getItem('idioma');
+        const navegador = (navigator.language || '').slice(0, 2).toLowerCase();
+        if (IDIOMAS.includes(guardado)) idiomInitial = guardado;
+        else if (IDIOMAS.includes(navegador)) idiomInitial = navegador;
+    } catch (e) { /* localStorage puede estar bloqueado */ }
+    if (idiomInitial !== 'es') aplicarIdioma(idiomInitial);
 };
 
 // =========================================================
@@ -637,11 +821,12 @@ function renderizarMosaicoInicio() {
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'mosaic-item';
-            btn.setAttribute('aria-label', `Ver foto de ${categoria.cat} en pantalla completa`);
+            btn.dataset.cat = categoria.cat;
+            btn.setAttribute('aria-label', t().verFoto(nombreCategoriaFoto(categoria.cat)));
 
             const img = document.createElement('img');
             img.src = src;
-            img.alt = `Foto de ${categoria.cat} por Diego Alvarado`;
+            img.alt = t().fotoAlt(nombreCategoriaFoto(categoria.cat));
             img.loading = 'lazy';
             img.decoding = 'async';
 
@@ -665,17 +850,17 @@ function openLightbox(src) {
         overlay.className = 'lightbox';
         overlay.setAttribute('role', 'dialog');
         overlay.setAttribute('aria-modal', 'true');
-        overlay.setAttribute('aria-label', 'Foto ampliada');
+        overlay.setAttribute('aria-label', ETIQUETAS_ACCESIBLES[idiomaActual].fotoAmpliada);
 
         const img = document.createElement('img');
         img.id = 'lightbox-img';
-        img.alt = 'Foto ampliada de Diego Alvarado';
+        img.alt = ETIQUETAS_ACCESIBLES[idiomaActual].fotoAmpliadaAlt;
 
         const closeBtn = document.createElement('button');
         closeBtn.type = 'button';
         closeBtn.id = 'lightbox-close';
         closeBtn.className = 'lightbox-close';
-        closeBtn.setAttribute('aria-label', 'Cerrar foto');
+        closeBtn.setAttribute('aria-label', ETIQUETAS_ACCESIBLES[idiomaActual].cerrarFoto);
         closeBtn.innerHTML = '&times;';
         closeBtn.addEventListener('click', closeLightbox);
 
