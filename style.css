@@ -15,7 +15,7 @@
    el pintado en móviles y animaba propiedades que nunca cambian) */
 .nav-social, #lang-switch, .type-card, .type-card-label, .filter-btn,
 .btn, .btn-primary, .btn-ghost, .btn-ghost-light, .carousel-slide,
-.whatsapp-float, .back-link, .footer-links a, .video-facade img, .video-play,
+.whatsapp-float, .back-link, .footer-links a, .video-facade img, .video-play, .video-external,
 .prev, .next, .submit-btn, nav a, .nav-right {
     transition: background-color 0.25s ease, color 0.25s ease,
         border-color 0.25s ease, transform 0.3s ease, opacity 0.4s ease,
@@ -282,6 +282,52 @@ nav a:hover, .footer-links a:hover { color: var(--accent); }
     border: 0;
     background: #1F1810;
 }
+/* Video propio (.mp4/.webm) con reproductor nativo */
+.video-card video {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #1F1810;
+    object-fit: contain;
+}
+/* Plataforma sin reproductor incrustable: tarjeta-enlace */
+.video-external {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: var(--bg-alt);
+    color: var(--ink);
+    text-decoration: none;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    text-align: center;
+    padding: 20px;
+    border-bottom: 1px solid var(--border);
+}
+.video-external:hover { color: var(--accent); background: var(--bg); }
+/* Fachada sin miniatura (plataformas sin thumbnail directo: TikTok, IG, etc.) */
+.video-facade--plain {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg-alt);
+}
+.video-facade-name {
+    color: var(--ink);
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    text-align: center;
+    padding: 0 20px;
+}
+.video-facade--plain .video-play { position: static; transform: none; }
+.video-facade--plain:hover .video-play { transform: scale(1.08); }
+
 /* Miniatura clicable: el reproductor solo se inyecta al pulsar play */
 .video-facade {
     position: relative;

@@ -1,17 +1,29 @@
 // =========================================================
-// VIDEOS DE YOUTUBE
+// VIDEOS (multiplataforma)
 // =========================================================
 // Aquí van los videos que aparecen en la página Video.
 // CÓMO AGREGAR UN VIDEO:
-// 1. Copia el enlace del video de YouTube (basta la URL normal,
-//    la de "youtu.be" o la de "embed"; el script saca el ID solo).
+// 1. Copia el enlace del video de CUALQUIERA de estas plataformas:
+//    - YouTube       https://www.youtube.com/watch?v=ID  /  https://youtu.be/ID
+//    - Vimeo         https://vimeo.com/123456789
+//    - Dailymotion   https://www.dailymotion.com/video/x7abcde
+//    - TikTok        https://www.tiktok.com/@usuario/video/1234567890123456789
+//    - Facebook      https://www.facebook.com/.../videos/123456 (o /watch/?v=...)
+//    - Instagram     https://www.instagram.com/reel/ABC123/
+//    - Twitch        https://www.twitch.tv/usuario  o  https://clips.twitch.tv/ID
+//    - Video propio   https://tu-sitio.com/videos/mi-video.mp4  (o .webm/.mov)
+//    - Cualquier otro link: se muestra como botón "abrir en la plataforma original".
 // 2. Agrega una línea dentro del tema correspondiente:
-//      { titulo: "Tour por la ciudad", url: "https://www.youtube.com/watch?v=ABC123" }
+//      { titulo: "Tour por la ciudad", url: "https://youtu.be/ABC123" }
 // 3. Guarda y recarga la página (F5). No necesitas tocar nada más.
 //
-// ★ No necesitas crear carpetas ni usar YouTube Shorts "inválidos":
-//   cualquier link de youtube.com o youtu.be funciona.
-//   El título es opcional; si no lo pones se muestra el nombre del tema.
+// El script detecta la plataforma sola (por la URL) y usa su reproductor
+// embebido con autoplay. El título es opcional.
+//
+// ★ Nota sobre el autoplay: los navegadores solo permiten que un video
+//   empiece a sonar solo si está SILENCIADO (muted). Por eso los reproductores
+//   arrancan en mute: el visitante ve la imagen en movimiento y puede activar
+//   el sonido con el botón del propio reproductor.
 
 const VIDEOS_YOUTUBE = [
   {
@@ -22,6 +34,7 @@ const VIDEOS_YOUTUBE = [
     videos: [
       { titulo: "Aruba, Silent Vlog", url: "https://youtu.be/JjTmaey31JM" },
       // { titulo: "Ciudad de noche", url: "https://www.youtube.com/watch?v=XXXXXXXXXXX" },
+      // { titulo: "Tour en Vimeo", url: "https://vimeo.com/123456789" },
     ],
   },
   {

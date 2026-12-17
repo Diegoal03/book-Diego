@@ -65,6 +65,7 @@ const TEXTOS_UI = {
         verFoto: (cat) => `Ver foto de ${cat} en pantalla completa`,
         numero: (n) => `Foto ${n}`,
         reproducir: 'Reproducir video',
+        abrirExterno: 'Abrir video en la plataforma original',
     },
     en: {
         todo: 'All',
@@ -79,6 +80,7 @@ const TEXTOS_UI = {
         verFoto: (cat) => `View ${cat} photo full screen`,
         numero: (n) => `Photo ${n}`,
         reproducir: 'Play video',
+        abrirExterno: 'Open video on the original platform',
     },
     fr: {
         todo: 'Tout',
@@ -93,6 +95,7 @@ const TEXTOS_UI = {
         verFoto: (cat) => `Voir la photo ${cat} en plein écran`,
         numero: (n) => `Photo ${n}`,
         reproducir: 'Lire la vidéo',
+        abrirExterno: 'Ouvrir la vidéo sur la plateforme d\'origine',
     },
 };
 
@@ -406,12 +409,14 @@ document.addEventListener('keydown', (e) => {
 });
 
 // =========================================================
-// 5.5. PÁGINA DE VIDEO (video.html) - LINKS DE YOUTUBE
+// 5.5. PÁGINA DE VIDEO (video.html) - MULTIPLATAFORMA
 // =========================================================
-// Los videos se definen en videos-youtube.js (VIDEOS_YOUTUBE): una lista de
-// temas, cada uno con sus links de YouTube. Aquí se pinta la lista horizontal
-// de temas y, para el tema seleccionado, las tarjetas con el reproductor
-// embebido de YouTube (solo se carga el iframe; no hay archivos locales).
+// Los videos se definen en videos-youtube.js (VIDEOS_YOUTUBE, el nombre del
+// archivo se mantiene por compatibilidad): una lista de temas, cada uno con
+// links de CUALQUIER plataforma que permita incrustar: YouTube, Vimeo,
+// Dailymotion, TikTok, Facebook, Instagram, Twitch o un archivo .mp4/.webm.
+// Aquí se pinta la lista horizontal de temas y, para el tema seleccionado,
+// las tarjetas con el reproductor embebido correspondiente.
 let lineaCategoriaVideos = 'all';
 
 // Saca el ID de un link de YouTube en cualquiera de sus formatos:
@@ -420,6 +425,69 @@ function youtubeId(url) {
     if (!url) return '';
     const m = String(url).match(/(?:youtube\.com\/(?:watch\?.*v=|embed\/|shorts\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
     return m ? m[1] : '';
+}
+
+// ---------------------------------------------------------
+// Detección de plataforma: a partir de un link cualquiera devuelve
+//   { tipo, id, embed } → embed = URL del reproductor a incrustar
+//   tipo = 'youtube' | 'vimeo' | 'dailymotion' | 'tiktok' | 'facebook' |
+//          'instagram' | 'twitch' | 'archivo' | 'externo' | 'invalido'
+// ---------------------------------------------------------
+function detectarVideo(url) {
+    if (!url) return { tipo: 'invalido' };
+    const u = String(url).trim();
+    let m;
+
+    // YouTube (watch, youtu.be, embed, shorts, live)
+    const yid = youtubeId(u);
+    if (yid) return { tipo: 'youtube', id: yid, embed: youtubeEmbedUrl(yid) };
+
+    // Vimeo: vimeo.com/123456789 y player.vimeo.com/video/123456789
+    m = u.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+    if (m) return { tipo: 'vimeo', id: m[1], embed: `https://player.vimeo.com/video/${m[1]}?dnt=1&autoplay=1&muted=1` };
+
+    // Dailymotion: dailymotion.com/video/x7abcde o dai.ly/x7abcde
+    m = u.match(/(?:dailymotion\.com\/video\/|dai\.ly\/)([a-zA-Z0-9]+)/);
+    if (m) return { tipo: 'dailymotion', id: m[1], embed: `https://www.dailymotion.com/embed/video/${m[1]}?autoplay=1&mute=1` };
+
+    // TikTok: tiktok.com/@usuario/video/1234567890123456789
+    m = u.match(/tiktok\.com\/(?:@[^/]+\/)?video\/(\d+)/);
+    if (m) return { tipo: 'tiktok', id: m[1], embed: `https://www.tiktok.com/embed/v2/${m[1]}?autoplay=1` };
+
+    // Facebook (video o reel): facebook.com/.../videos/123456 o facebook.com/watch/?v=123456
+    if (/facebook\.com|fb\.watch/.test(u)) {
+        const embedFb = `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(u)}&show_text=false&autoplay=true&mute=1`;
+        return { tipo: 'facebook', id: u, embed: embedFb };
+    }
+
+    // Instagram (reel, post, tv): instagram.com/reel/ABC123/
+    m = u.match(/instagram\.com\/(?:reel|p|tv)\/([^/?#]+)/);
+    if (m) return { tipo: 'instagram', id: m[1], embed: `https://www.instagram.com/reel/${m[1]}/embed/` };
+
+    // Twitch (canal o clip)
+    m = u.match(/twitch\.tv\/(?:videos\/)?(\d+|[A-Za-z0-9_]+)/);
+    if (/clips\.twitch\.tv/.test(u)) {
+        const clip = u.match(/clips\.twitch\.tv\/([A-Za-z0-9_-]+)/);
+        if (clip) return { tipo: 'twitch', id: clip[1], embed: `https://clips.twitch.tv/embed?clip=${clip[1]}&autoplay=true&parent=${location.hostname}` };
+    }
+    if (m && /twitch\.tv\/(videos|\d+)/.test(u)) {
+        const v = u.match(/twitch\.tv\/videos\/(\d+)/);
+        if (v) return { tipo: 'twitch', id: v[1], embed: `https://player.twitch.tv/?video=${v[1]}&parent=${location.hostname}&autoplay=true` };
+    }
+    m = u.match(/twitch\.tv\/([A-Za-z0-9_]+)/);
+    if (m && !/twitch\.tv\/(videos|directory|\?)/.test(u)) {
+        return { tipo: 'twitch', id: m[1], embed: `https://player.twitch.tv/?channel=${m[1]}&parent=${location.hostname}&autoplay=true` };
+    }
+
+    // Archivo de video directo (.mp4, .webm, .ogv, .mov) → reproductor nativo
+    if (/\.(mp4|webm|ogv|mov)(\?.*)?$/i.test(u)) {
+        return { tipo: 'archivo', id: u, embed: u };
+    }
+
+    // Cualquier otro link: se muestra como enlace externo (no se incrusta)
+    if (/^https?:\/\//.test(u)) return { tipo: 'externo', id: u, embed: u };
+
+    return { tipo: 'invalido' };
 }
 
 // Nombre del tema de video en el idioma activo (fr cae a en si no está)
@@ -434,13 +502,16 @@ function videosDeCategoria(cat) {
     temas.forEach(tema => {
         if (cat !== 'all' && tema.cat !== cat) return;
         (tema.videos || []).forEach(video => {
-            const id = youtubeId(video.url);
-            if (!id) return; // link inválido: se ignora sin romper la página
+            const info = detectarVideo(video.url);
+            if (info.tipo === 'invalido') return; // link inválido: se ignora sin romper la página
             lista.push({
                 cat: tema.cat,
                 nombre: nombreTemaVideo(tema),
                 titulo: video.titulo || '',
-                id
+                url: video.url,
+                tipo: info.tipo,
+                id: info.id,
+                embed: info.embed
             });
         });
     });
@@ -519,52 +590,96 @@ function renderizarVideos() {
         return;
     }
 
+    // Solo un video se reproduce a la vez: al arrancar un reproductor se pausan
+    // (o se recogan) los anteriores de la grilla.
+    const pausarOtros = (actual) => {
+        grid.querySelectorAll('video, iframe').forEach(el => {
+            if (el === actual) return;
+            if (el.tagName === 'VIDEO') {
+                try { el.pause(); } catch (e) {}
+            } else if (el.dataset.videoTipo) {
+                // Los iframes de terceros no se pueden pausar desde fuera:
+                // se vuelven a mostrar como fachada para que dejen de sonar.
+                colapsarVideoFachada(el);
+            }
+        });
+    };
+
     lista.forEach(video => {
         const card = document.createElement('figure');
         card.className = 'video-card';
 
-        // Miniatura ("fachada") con el botón de play: el reproductor de YouTube
-        // solo se carga cuando el usuario pulsa play. Así la página no carga el
-        // peso de YouTube de entrada y se cumple su política de cookies.
-        const facade = document.createElement('button');
-        facade.type = 'button';
-        facade.className = 'video-facade';
-        facade.setAttribute('aria-label', `${ui.reproducir}: ${video.titulo || video.nombre}`);
+        if (video.tipo === 'archivo') {
+            // Video propio (.mp4/.webm): reproductor nativo con autoplay silenciado
+            const el = document.createElement('video');
+            el.src = video.embed;
+            el.controls = true;
+            el.autoplay = true;
+            el.muted = true;
+            el.loop = true;
+            el.playsInline = true;
+            el.setAttribute('playsinline', '');
+            el.preload = 'metadata';
+            el.title = video.titulo || ui.videoTitulo(video.nombre);
+            el.addEventListener('play', () => pausarOtros(el));
+            card.appendChild(el);
+        } else if (video.tipo === 'externo') {
+            // Plataforma sin reproductor incrustable: tarjeta con enlace
+            const link = document.createElement('a');
+            link.className = 'video-external';
+            link.href = video.embed;
+            link.target = '_blank';
+            link.rel = 'noopener';
+            link.textContent = ui.abrirExterno;
+            link.setAttribute('aria-label', `${ui.abrirExterno}: ${video.titulo || video.nombre}`);
+            card.appendChild(link);
+        } else {
+            // YouTube, Vimeo, Dailymotion, TikTok, Facebook, Instagram, Twitch:
+            // miniatura ("fachada") con botón de play → al pulsar se inyecta el
+            // reproductor con autoplay (muted donde la plataforma lo permite).
+            const facade = document.createElement('button');
+            facade.type = 'button';
+            facade.className = 'video-facade';
+            facade.dataset.embed = video.embed;
+            facade.dataset.videoTipo = video.tipo;
+            facade.dataset.titulo = video.titulo || video.nombre;
+            facade.setAttribute('aria-label', `${ui.reproducir}: ${video.titulo || video.nombre}`);
 
-        const thumb = document.createElement('img');
-        thumb.src = `https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`;
-        thumb.alt = '';
-        thumb.loading = 'lazy';
-        thumb.decoding = 'async';
-        facade.appendChild(thumb);
-
-        const play = document.createElement('span');
-        play.className = 'video-play';
-        play.setAttribute('aria-hidden', 'true');
-        facade.appendChild(play);
-
-        facade.addEventListener('click', () => {
-            // Si la página se abrió con file:// YouTube no recibe origen válido
-            // y devuelve el error 153: avisamos en vez de mostrar el reproductor roto.
-            if (!/^https?:$/.test(location.protocol)) {
-                mostrarAvisoLocal(video);
-                return;
+            // Miniatura según plataforma (YouTube: thumbnail directo)
+            const thumbUrl = miniaturaVideo(video);
+            if (thumbUrl) {
+                const thumb = document.createElement('img');
+                thumb.src = thumbUrl;
+                thumb.alt = '';
+                thumb.loading = 'lazy';
+                thumb.decoding = 'async';
+                facade.appendChild(thumb);
+            } else {
+                facade.classList.add('video-facade--plain');
+                const nombre = document.createElement('span');
+                nombre.className = 'video-facade-name';
+                nombre.textContent = video.titulo || video.nombre;
+                facade.appendChild(nombre);
             }
 
-            const frame = document.createElement('iframe');
-            frame.src = youtubeEmbedUrl(video.id);
-            frame.title = video.titulo || ui.videoTitulo(video.nombre);
-            frame.loading = 'eager';
-            frame.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
-            frame.setAttribute('allowfullscreen', '');
-            frame.setAttribute('webkitallowfullscreen', '');
-            frame.setAttribute('mozallowfullscreen', '');
-            frame.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share');
-            facade.replaceWith(frame);
-            frame.focus();
-        });
+            const play = document.createElement('span');
+            play.className = 'video-play';
+            play.setAttribute('aria-hidden', 'true');
+            facade.appendChild(play);
 
-        card.appendChild(facade);
+            facade.addEventListener('click', () => {
+                // Si la página se abrió con file:// YouTube no recibe origen
+                // válido y devuelve el error 153: avisamos en vez de mostrar
+                // el reproductor roto.
+                if (video.tipo === 'youtube' && !/^https?:$/.test(location.protocol)) {
+                    mostrarAvisoLocal(video);
+                    return;
+                }
+                reproducirVideoFachada(facade, video);
+            });
+
+            card.appendChild(facade);
+        }
 
         const caption = document.createElement('figcaption');
         caption.className = 'video-name';
@@ -573,6 +688,74 @@ function renderizarVideos() {
 
         grid.appendChild(card);
     });
+}
+
+// Miniatura de cada plataforma (null si no hay manera fiable de obtenerla)
+function miniaturaVideo(video) {
+    if (video.tipo === 'youtube') return `https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`;
+    if (video.tipo === 'vimeo') return `https://vumbnail.com/${video.id}.jpg`;
+    if (video.tipo === 'dailymotion') return `https://www.dailymotion.com/thumbnail/video/${video.id}`;
+    return null;
+}
+
+// Convierte la fachada en el reproductor real (iframe o video) y arranca el
+// video automáticamente. Los iframes se marcan con data-video-tipo para poder
+// colapsarlos de nuevo si el usuario reproduce otro de la grilla.
+function reproducirVideoFachada(facade, video) {
+    const grid = document.getElementById('video-grid');
+    if (grid) {
+        grid.querySelectorAll('video, iframe').forEach(el => {
+            if (el.tagName === 'VIDEO') { try { el.pause(); } catch (e) {} }
+            else if (el.dataset.videoTipo) colapsarVideoFachada(el);
+        });
+    }
+
+    const frame = document.createElement('iframe');
+    frame.src = video.embed;
+    frame.title = video.titulo || t().videoTitulo(video.nombre);
+    frame.loading = 'eager';
+    frame.dataset.videoTipo = video.tipo;
+    frame.dataset.embed = video.embed;
+    frame.dataset.titulo = video.titulo || video.nombre;
+    frame.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+    frame.setAttribute('allowfullscreen', '');
+    frame.setAttribute('webkitallowfullscreen', '');
+    frame.setAttribute('mozallowfullscreen', '');
+    frame.setAttribute('scrolling', 'no');
+    frame.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; fullscreen; gyroscope; picture-in-picture; web-share');
+    facade.replaceWith(frame);
+    frame.focus();
+}
+
+// Vuelve a dejar un iframe como fachada (detiene la reproducción de terceros)
+function colapsarVideoFachada(frame) {
+    const facade = document.createElement('button');
+    facade.type = 'button';
+    facade.className = 'video-facade video-facade--plain';
+    facade.dataset.embed = frame.dataset.embed || '';
+    facade.dataset.videoTipo = frame.dataset.videoTipo || '';
+    facade.dataset.titulo = frame.dataset.titulo || '';
+    facade.setAttribute('aria-label', `${t().reproducir}: ${frame.dataset.titulo || ''}`);
+
+    const nombre = document.createElement('span');
+    nombre.className = 'video-facade-name';
+    nombre.textContent = frame.dataset.titulo || '';
+    facade.appendChild(nombre);
+
+    const play = document.createElement('span');
+    play.className = 'video-play';
+    play.setAttribute('aria-hidden', 'true');
+    facade.appendChild(play);
+
+    facade.addEventListener('click', () => {
+        reproducirVideoFachada(facade, {
+            tipo: facade.dataset.videoTipo,
+            embed: facade.dataset.embed,
+            titulo: facade.dataset.titulo
+        });
+    });
+
+    frame.replaceWith(facade);
 }
 
 // URL del reproductor embebido de YouTube.
@@ -585,7 +768,11 @@ function youtubeEmbedUrl(id) {
     const params = new URLSearchParams({
         rel: '0',
         modestbranding: '1',
-        playsinline: '1'
+        playsinline: '1',
+        // Arranca solo al abrir la tarjeta; muted es obligatorio para que los
+        // navegadores permitan el autoplay sin interacción del usuario.
+        autoplay: '1',
+        mute: '1'
     });
     const esHttp = /^https?:$/.test(location.protocol);
     if (esHttp) {
