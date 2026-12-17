@@ -544,13 +544,22 @@ function renderizarVideos() {
         facade.appendChild(play);
 
         facade.addEventListener('click', () => {
+            // Si la página se abrió con file:// YouTube no recibe origen válido
+            // y devuelve el error 153: avisamos en vez de mostrar el reproductor roto.
+            if (!/^https?:$/.test(location.protocol)) {
+                mostrarAvisoLocal(video);
+                return;
+            }
+
             const frame = document.createElement('iframe');
             frame.src = youtubeEmbedUrl(video.id);
             frame.title = video.titulo || ui.videoTitulo(video.nombre);
             frame.loading = 'eager';
-            frame.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share');
-            frame.setAttribute('allowfullscreen', '');
             frame.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+            frame.setAttribute('allowfullscreen', '');
+            frame.setAttribute('webkitallowfullscreen', '');
+            frame.setAttribute('mozallowfullscreen', '');
+            frame.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share');
             facade.replaceWith(frame);
             frame.focus();
         });
@@ -566,19 +575,20 @@ function renderizarVideos() {
     });
 }
 
-// URL oficial del reproductor embebido según la guía de YouTube
-// (https://developers.google.com/youtube/iframe_api_reference):
-// - youtube.com/embed/ID (no youtube-nocookie: los videos con anuncios o
-//   restricciones solo reproducen en el dominio estándar)
-// - origin = dominio real de la página (verificado por YouTube)
+// URL del reproductor embebido de YouTube.
+// IMPORTANTE (error 153): el reproductor SOLO arranca si puede saber desde qué
+// sitio se incrusta. Eso llega por el header Referer del navegador (la política
+// "strict-origin-when-cross-origin" envía el origen http(s)://dominio) y por el
+// parámetro origin. Si la página se abre con file:// no existe origen, así que
+// hay que servirla desde un servidor local (ver README / video.html).
 function youtubeEmbedUrl(id) {
     const params = new URLSearchParams({
         rel: '0',
         modestbranding: '1',
         playsinline: '1'
     });
-    // origin solo puede enviarse con http/https (en file:// no existe)
-    if (/^https?:$/.test(location.protocol)) {
+    const esHttp = /^https?:$/.test(location.protocol);
+    if (esHttp) {
         params.set('origin', location.origin);
     }
     return `https://www.youtube.com/embed/${id}?${params.toString()}`;
@@ -592,6 +602,17 @@ if (filtroVideosContenedor) {
         if (!btn || !btn.dataset.tema) return;
         filtrarVideos(btn.dataset.tema);
     });
+}
+
+// Aviso que se muestra al intentar reproducir un video desde file://
+// (YouTube responde con error 153 porque no hay origen válido).
+function mostrarAvisoLocal(video) {
+    const tips = {
+        es: 'El video no se puede reproducir abriendo el archivo directamente (file://).\nEjecuta un servidor local en la carpeta del sitio y abre http://localhost:8000/video.html:\n\npython3 -m http.server 8000   (o en Windows: python -m http.server 8000)\n\nMientras tanto puedes verlo en YouTube:\nhttps://www.youtube.com/watch?v=' + video.id,
+        en: 'This video cannot be played when opening the file directly (file://).\nRun a local server in the site folder and open http://localhost:8000/video.html:\n\npython3 -m http.server 8000\n\nYou can also watch it on YouTube:\nhttps://www.youtube.com/watch?v=' + video.id,
+        fr: 'La vidéo ne peut pas être lue en ouvrant le fichier directement (file://).\nLancez un serveur local dans le dossier du site et ouvrez http://localhost:8000/video.html :\n\npython3 -m http.server 8000\n\nVous pouvez aussi la regarder sur YouTube :\nhttps://www.youtube.com/watch?v=' + video.id,
+    };
+    alert(tips[idiomaActual] || tips.es);
 }
 
 // =========================================================
