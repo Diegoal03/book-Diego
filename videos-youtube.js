@@ -20,6 +20,7 @@ const VIDEOS_YOUTUBE = [
     en: "Tourism",
     fr: "Tourisme",
     videos: [
+      { titulo: "Aruba, Silent Vlog", url: "https://youtu.be/JjTmaey31JM" },
       // { titulo: "Ciudad de noche", url: "https://www.youtube.com/watch?v=XXXXXXXXXXX" },
     ],
   },
