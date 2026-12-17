@@ -12,6 +12,10 @@
     <link rel="icon" href="fotografias/perfil-diego.jpg">
     <link rel="stylesheet" href="style.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;700&display=swap" rel="stylesheet">
+    <!-- YouTube necesita que el navegador envie el Referer (identificacion del sitio) al reproductor embebido.
+         Si la pagina se sirve con una politica que lo suprime (no-referrer), el reproductor
+         devuelve el error 153. strict-origin-when-cross-origin es la politica recomendada por YouTube. -->
+    <meta name="referrer" content="strict-origin-when-cross-origin">
 </head>
 
 <body>

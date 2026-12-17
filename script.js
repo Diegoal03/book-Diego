@@ -64,6 +64,7 @@ const TEXTOS_UI = {
         fotoAltAmpliada: (cat) => `Fotografía de ${cat} por Diego Alvarado, vista ampliada`,
         verFoto: (cat) => `Ver foto de ${cat} en pantalla completa`,
         numero: (n) => `Foto ${n}`,
+        reproducir: 'Reproducir video',
     },
     en: {
         todo: 'All',
@@ -77,6 +78,7 @@ const TEXTOS_UI = {
         fotoAltAmpliada: (cat) => `Photograph of ${cat} by Diego Alvarado, enlarged view`,
         verFoto: (cat) => `View ${cat} photo full screen`,
         numero: (n) => `Photo ${n}`,
+        reproducir: 'Play video',
     },
     fr: {
         todo: 'Tout',
@@ -90,6 +92,7 @@ const TEXTOS_UI = {
         fotoAltAmpliada: (cat) => `Photographie de ${cat} par Diego Alvarado, vue agrandie`,
         verFoto: (cat) => `Voir la photo ${cat} en plein écran`,
         numero: (n) => `Photo ${n}`,
+        reproducir: 'Lire la vidéo',
     },
 };
 
@@ -520,14 +523,39 @@ function renderizarVideos() {
         const card = document.createElement('figure');
         card.className = 'video-card';
 
-        const frame = document.createElement('iframe');
-        frame.src = `https://www.youtube-nocookie.com/embed/${video.id}?rel=0`;
-        frame.title = video.titulo || ui.videoTitulo(video.nombre);
-        frame.loading = 'lazy';
-        frame.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share');
-        frame.setAttribute('allowfullscreen', '');
-        frame.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
-        card.appendChild(frame);
+        // Miniatura ("fachada") con el botón de play: el reproductor de YouTube
+        // solo se carga cuando el usuario pulsa play. Así la página no carga el
+        // peso de YouTube de entrada y se cumple su política de cookies.
+        const facade = document.createElement('button');
+        facade.type = 'button';
+        facade.className = 'video-facade';
+        facade.setAttribute('aria-label', `${ui.reproducir}: ${video.titulo || video.nombre}`);
+
+        const thumb = document.createElement('img');
+        thumb.src = `https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`;
+        thumb.alt = '';
+        thumb.loading = 'lazy';
+        thumb.decoding = 'async';
+        facade.appendChild(thumb);
+
+        const play = document.createElement('span');
+        play.className = 'video-play';
+        play.setAttribute('aria-hidden', 'true');
+        facade.appendChild(play);
+
+        facade.addEventListener('click', () => {
+            const frame = document.createElement('iframe');
+            frame.src = youtubeEmbedUrl(video.id);
+            frame.title = video.titulo || ui.videoTitulo(video.nombre);
+            frame.loading = 'eager';
+            frame.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share');
+            frame.setAttribute('allowfullscreen', '');
+            frame.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+            facade.replaceWith(frame);
+            frame.focus();
+        });
+
+        card.appendChild(facade);
 
         const caption = document.createElement('figcaption');
         caption.className = 'video-name';
@@ -536,6 +564,24 @@ function renderizarVideos() {
 
         grid.appendChild(card);
     });
+}
+
+// URL oficial del reproductor embebido según la guía de YouTube
+// (https://developers.google.com/youtube/iframe_api_reference):
+// - youtube.com/embed/ID (no youtube-nocookie: los videos con anuncios o
+//   restricciones solo reproducen en el dominio estándar)
+// - origin = dominio real de la página (verificado por YouTube)
+function youtubeEmbedUrl(id) {
+    const params = new URLSearchParams({
+        rel: '0',
+        modestbranding: '1',
+        playsinline: '1'
+    });
+    // origin solo puede enviarse con http/https (en file:// no existe)
+    if (/^https?:$/.test(location.protocol)) {
+        params.set('origin', location.origin);
+    }
+    return `https://www.youtube.com/embed/${id}?${params.toString()}`;
 }
 
 // Lista horizontal de temas: un solo listener delegado
